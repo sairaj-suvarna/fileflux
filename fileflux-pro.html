@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FileFlux Suite — Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#080910;--s1:#0f1018;--s2:#161720;--s3:#1e1f2e;
+  --b1:#252638;--b2:#2f3048;
+  --ac:#6c63ff;--ac2:#ff6b9d;--ac3:#63ffda;--ac4:#ffb347;
+  --tx:#e8e8f2;--mu:#5a5b78;--gr:#63ffda;--re:#ff6b6b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:
+  radial-gradient(ellipse 70% 50% at 15% 5%,rgba(108,99,255,.07),transparent),
+  radial-gradient(ellipse 50% 60% at 85% 95%,rgba(255,107,157,.05),transparent);
+  pointer-events:none;z-index:0}
+.app{display:flex;min-height:100vh;position:relative;z-index:1}
+
+/* SIDEBAR */
+.sidebar{width:260px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--b1);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;transition:transform .3s}
+.sidebar::-webkit-scrollbar{width:4px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--b2);border-radius:4px}
+.sb-header{padding:20px 18px 14px;border-bottom:1px solid var(--b1)}
+.sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sb-logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:7px;display:grid;place-items:center;font-size:16px}
+.sb-logo-name{font-size:18px;font-weight:800;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sb-logo-badge{font-family:'DM Mono',monospace;font-size:8px;padding:2px 6px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:4px;color:#fff;font-weight:700;margin-left:4px}
+.sb-search{position:relative}
+.sb-search input{width:100%;padding:8px 12px 8px 32px;background:var(--s3);border:1px solid var(--b1);border-radius:8px;color:var(--tx);font-family:'DM Mono',monospace;font-size:12px;outline:none;transition:border-color .2s}
+.sb-search input:focus{border-color:var(--ac)}
+.sb-search input::placeholder{color:var(--mu)}
+.sb-search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none}
+.sb-cat{padding:10px 18px 4px;font-family:'DM Mono',monospace;font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:2px;display:flex;align-items:center;gap:6px}
+.sb-item{display:flex;align-items:center;gap:10px;padding:8px 18px;cursor:pointer;transition:all .15s;border-left:2px solid transparent;font-size:13px;font-weight:600;color:var(--mu)}
+.sb-item:hover{background:var(--s2);color:var(--tx);border-left-color:var(--b2)}
+.sb-item.active{background:rgba(108,99,255,.1);color:var(--ac);border-left-color:var(--ac)}
+.sb-item-icon{font-size:15px;flex-shrink:0;width:20px;text-align:center}
+.sb-item-badge{margin-left:auto;font-family:'DM Mono',monospace;font-size:9px;padding:2px 6px;background:rgba(99,255,218,.15);color:var(--ac3);border-radius:4px}
+.sb-item-pro{margin-left:auto;font-family:'DM Mono',monospace;font-size:9px;padding:2px 6px;background:linear-gradient(135deg,rgba(108,99,255,.3),rgba(255,107,157,.3));color:#fff;border-radius:4px}
+.sb-item.hidden{display:none}
+.sb-footer{margin-top:auto;padding:14px 18px;border-top:1px solid var(--b1)}
+
+/* MAIN */
+.main{margin-left:260px;flex:1;padding:32px 28px 60px;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:10px}
+.topbar-title{font-size:22px;font-weight:800;letter-spacing:-.5px}
+.topbar-title span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.backend-status{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-family:'DM Mono',monospace;font-size:11px;border:1px solid var(--b1);background:var(--s2);cursor:pointer;transition:all .2s}
+.backend-status:hover{border-color:var(--ac)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--mu);flex-shrink:0;transition:background .3s}
+.status-dot.ok{background:var(--gr);box-shadow:0 0 6px var(--gr)}
+.status-dot.err{background:var(--re);box-shadow:0 0 6px var(--re)}
+.status-dot.checking{background:var(--ac4);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* PANELS */
+.panel{display:none}
+.panel.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.panel-header{margin-bottom:24px}
+.panel-title{font-size:20px;font-weight:800;letter-spacing:-.3px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.panel-sub{font-family:'DM Mono',monospace;font-size:12px;color:var(--mu)}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:14px;padding:22px;margin-bottom:14px}
+.card-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:2px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.card-label::before{content:attr(data-n);width:16px;height:16px;background:var(--ac);border-radius:50%;display:grid;place-items:center;font-size:9px;color:#fff;font-weight:700;flex-shrink:0}
+
+/* SERVER BADGE */
+.server-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:5px;font-family:'DM Mono',monospace;font-size:10px;font-weight:600;margin-left:8px}
+.server-badge.pro{background:linear-gradient(135deg,rgba(108,99,255,.25),rgba(255,107,157,.25));color:#c8b4ff;border:1px solid rgba(108,99,255,.3)}
+.server-badge.browser{background:rgba(99,255,218,.1);color:var(--ac3);border:1px solid rgba(99,255,218,.2)}
+
+/* DROPZONE */
+.dz{border:2px dashed var(--b2);border-radius:11px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.dz:hover,.dz.over{border-color:var(--ac);background:rgba(108,99,255,.04)}
+.dz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{font-size:36px;margin-bottom:10px;display:block;animation:bob 3s ease-in-out infinite}
+.dz-t{font-size:15px;font-weight:700;margin-bottom:5px}
+.dz-s{font-family:'DM Mono',monospace;font-size:11px;color:var(--mu)}
+.dz-b{display:inline-block;margin-top:14px;padding:8px 20px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:7px;font-size:12px;font-weight:700;color:#fff;pointer-events:none}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* FILE PILL */
+.pill{display:none;margin-top:12px;padding:12px 14px;background:var(--s3);border:1px solid var(--b1);border-radius:9px;align-items:center;gap:10px}
+.pill.on{display:flex}
+.pill-ic{width:34px;height:34px;border-radius:7px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;font-size:16px;flex-shrink:0}
+.pill-inf{flex:1;min-width:0}
+.pill-nm{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill-mt{font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);margin-top:2px}
+.pill-x{background:none;border:none;color:var(--mu);cursor:pointer;font-size:15px;padding:3px;transition:color .2s;flex-shrink:0}
+.pill-x:hover{color:var(--re)}
+
+/* FORMAT GRID */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:7px}
+.fbtn{padding:11px 7px;border:1.5px solid var(--b1);border-radius:9px;background:var(--s2);text-align:center;cursor:pointer;transition:all .18s;user-select:none}
+.fbtn:hover{border-color:var(--ac);background:rgba(108,99,255,.07)}
+.fbtn.sel{border-color:var(--ac);background:rgba(108,99,255,.14);box-shadow:0 0 0 1px var(--ac)}
+.fbtn .fi{font-size:18px;margin-bottom:3px}
+.fbtn .fn{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:var(--tx)}
+.fbtn.sel .fn{color:var(--ac)}
+.fbtn .fd{font-size:9px;color:var(--mu);margin-top:2px}
+.fbtn .fp{font-size:8px;color:var(--ac3);margin-top:2px;font-weight:600}
+
+/* INPUTS */
+input[type=text],input[type=number],input[type=password],select,textarea{
+  width:100%;padding:10px 14px;background:var(--s3);border:1px solid var(--b1);border-radius:9px;
+  color:var(--tx);font-family:'DM Mono',monospace;font-size:13px;outline:none;transition:border-color .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--ac)}
+textarea{resize:vertical;min-height:120px;line-height:1.6}
+select option{background:var(--s2)}
+.input-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.input-row.three{grid-template-columns:1fr 1fr 1fr}
+label{font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:1px}
+
+/* BUTTONS */
+.btn{padding:11px 22px;border:none;border-radius:9px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.btn-primary:hover:not(:disabled){opacity:.88}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed}
+.btn-secondary{background:var(--s3);color:var(--tx);border:1px solid var(--b2)}
+.btn-secondary:hover{border-color:var(--ac);color:var(--ac)}
+.btn-full{width:100%;padding:14px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* PROGRESS */
+.prog{display:none;margin-top:12px}
+.prog.on{display:block}
+.prog-bar{height:3px;background:var(--b1);border-radius:3px;overflow:hidden;margin-bottom:7px}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--ac),var(--ac2),var(--ac3),var(--ac));background-size:200% auto;animation:sweep 1.5s linear infinite;border-radius:3px;transition:width .3s}
+@keyframes sweep{to{background-position:200% center}}
+.prog-txt{font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);text-align:center}
+
+/* STATUS */
+.status{display:none;margin-top:10px;padding:10px 14px;border-radius:9px;font-family:'DM Mono',monospace;font-size:12px}
+.status.on{display:block}
+.status.ok{background:rgba(99,255,218,.07);border:1px solid rgba(99,255,218,.2);color:var(--gr)}
+.status.err{background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.2);color:var(--re)}
+.status.info{background:rgba(108,99,255,.07);border:1px solid rgba(108,99,255,.2);color:var(--ac)}
+.status.warn{background:rgba(255,179,71,.07);border:1px solid rgba(255,179,71,.2);color:var(--ac4)}
+
+/* OUTPUT */
+.out-area{background:var(--s3);border:1px solid var(--b1);border-radius:9px;padding:14px;font-family:'DM Mono',monospace;font-size:12px;line-height:1.7;max-height:300px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;color:var(--tx)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border-radius:9px;border:1px solid var(--b1);max-height:400px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-family:'DM Mono',monospace;font-size:11px}
+th{background:var(--s3);padding:9px 12px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--mu);border-bottom:1px solid var(--b1);position:sticky;top:0}
+td{padding:8px 12px;border-bottom:1px solid var(--b1);color:var(--tx)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--s2)}
+
+/* BACKEND SETTINGS MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;place-items:center}
+.modal-bg.open{display:grid}
+.modal{background:var(--s1);border:1px solid var(--b1);border-radius:16px;padding:28px;width:90%;max-width:500px;animation:fadeIn .2s ease}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:6px}
+.modal-sub{font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);margin-bottom:20px}
+.modal-close{float:right;background:none;border:none;color:var(--mu);font-size:20px;cursor:pointer;margin-top:-4px}
+.modal-close:hover{color:var(--tx)}
+
+/* HOME GRID */
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.tool-card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s;position:relative}
+.tool-card:hover{border-color:var(--ac);background:rgba(108,99,255,.06);transform:translateY(-2px)}
+.tc-icon{font-size:26px;margin-bottom:8px}
+.tc-name{font-size:13px;font-weight:700;margin-bottom:3px}
+.tc-desc{font-family:'DM Mono',monospace;font-size:10px;color:var(--mu)}
+.tc-cat{font-family:'DM Mono',monospace;font-size:9px;color:var(--ac);margin-top:6px;text-transform:uppercase;letter-spacing:1px}
+.tc-pro-tag{position:absolute;top:10px;right:10px;font-family:'DM Mono',monospace;font-size:8px;padding:2px 6px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:4px;color:#fff;font-weight:700}
+
+/* RANGE */
+input[type=range]{width:100%;accent-color:var(--ac);height:4px;margin:8px 0}
+.range-row{display:flex;align-items:center;gap:12px}
+.range-val{font-family:'DM Mono',monospace;font-size:13px;color:var(--ac);min-width:40px;text-align:right}
+
+/* QR */
+#qr-output{display:flex;justify-content:center;padding:20px;background:white;border-radius:10px;margin-top:10px}
+
+/* DIFF */
+.diff-wrap{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* FOOTER */
+.footer{text-align:center;padding:24px 0 8px;border-top:1px solid var(--b1);margin-top:20px}
+
+/* MOBILE */
+.mob-toggle{display:none;position:fixed;top:14px;left:14px;z-index:200;background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:18px}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;padding:20px 16px 60px}
+  .mob-toggle{display:block}
+  .topbar{margin-top:44px}
+  .input-row,.diff-wrap{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<button class="mob-toggle" onclick="toggleSidebar()">☰</button>
+
+<!-- BACKEND SETTINGS MODAL -->
+<div class="modal-bg" id="backendModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">⚙️ Backend Server</div>
+    <div class="modal-sub">Connect to your FileFlux Python backend for Pro conversions</div>
+    <div style="margin-bottom:12px">
+      <label>Backend URL</label>
+      <input type="text" id="backendUrl" placeholder="http://localhost:5000" value="http://localhost:5000"/>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveBackend()">💾 Save & Test</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+    <div class="status" id="backendTestStatus"></div>
+    <div style="margin-top:16px;padding:14px;background:var(--s2);border-radius:9px;font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);line-height:1.7">
+      <div style="color:var(--ac3);font-weight:600;margin-bottom:6px">🚀 How to start backend:</div>
+      <div>1. Download fileflux-backend folder</div>
+      <div>2. Run: <span style="color:var(--tx)">pip install -r requirements.txt</span></div>
+      <div>3. Run: <span style="color:var(--tx)">python app.py</span></div>
+      <div>4. Or deploy free on Railway.app</div>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo">
+      <div class="sb-logo-icon">⚡</div>
+      <div class="sb-logo-name">FileFlux<span class="sb-logo-badge">PRO</span></div>
+    </div>
+    <div class="sb-search">
+      <span class="sb-search-icon">🔍</span>
+      <input type="text" id="sbSearch" placeholder="Search tools…" oninput="filterTools(this.value)"/>
+    </div>
+  </div>
+
+  <div class="sb-cat">🏠 Home</div>
+  <div class="sb-item active" data-panel="home" onclick="showPanel('home',this)"><span class="sb-item-icon">⚡</span>All Tools<span class="sb-item-badge">55+</span></div>
+
+  <div class="sb-cat">🖥️ Pro Conversions</div>
+  <div class="sb-item" data-panel="pro-pdf-docx" onclick="showPanel('pro-pdf-docx',this)"><span class="sb-item-icon">📄</span>PDF ↔ DOCX<span class="sb-item-pro">SERVER</span></div>
+  <div class="sb-item" data-panel="pro-html-pdf" onclick="showPanel('pro-html-pdf',this)"><span class="sb-item-icon">🌐</span>HTML → PDF<span class="sb-item-pro">SERVER</span></div>
+  <div class="sb-item" data-panel="pro-pdf-excel" onclick="showPanel('pro-pdf-excel',this)"><span class="sb-item-icon">📊</span>PDF → Excel<span class="sb-item-pro">SERVER</span></div>
+  <div class="sb-item" data-panel="pro-md-pdf" onclick="showPanel('pro-md-pdf',this)"><span class="sb-item-icon">✍️</span>Markdown → PDF<span class="sb-item-pro">SERVER</span></div>
+  <div class="sb-item" data-panel="pro-csv-excel" onclick="showPanel('pro-csv-excel',this)"><span class="sb-item-icon">📋</span>CSV ↔ Excel<span class="sb-item-pro">SERVER</span></div>
+
+  <div class="sb-cat">📄 PDF Tools</div>
+  <div class="sb-item" data-panel="pdf-convert" onclick="showPanel('pdf-convert',this)"><span class="sb-item-icon">🔄</span>PDF Converter</div>
+  <div class="sb-item" data-panel="pdf-merge" onclick="showPanel('pdf-merge',this)"><span class="sb-item-icon">📎</span>PDF Merger</div>
+  <div class="sb-item" data-panel="pdf-split" onclick="showPanel('pdf-split',this)"><span class="sb-item-icon">✂️</span>PDF Splitter</div>
+  <div class="sb-item" data-panel="img-to-pdf" onclick="showPanel('img-to-pdf',this)"><span class="sb-item-icon">🖼️</span>Images → PDF</div>
+
+  <div class="sb-cat">🖼️ Image Tools</div>
+  <div class="sb-item" data-panel="img-convert" onclick="showPanel('img-convert',this)"><span class="sb-item-icon">🔄</span>Image Converter</div>
+  <div class="sb-item" data-panel="img-resize" onclick="showPanel('img-resize',this)"><span class="sb-item-icon">📐</span>Image Resizer</div>
+  <div class="sb-item" data-panel="img-compress" onclick="showPanel('img-compress',this)"><span class="sb-item-icon">🗜️</span>Compressor</div>
+  <div class="sb-item" data-panel="img-b64" onclick="showPanel('img-b64',this)"><span class="sb-item-icon">🔢</span>Image ↔ Base64</div>
+  <div class="sb-item" data-panel="favicon" onclick="showPanel('favicon',this)"><span class="sb-item-icon">⭐</span>Favicon Gen</div>
+  <div class="sb-item" data-panel="color-extract" onclick="showPanel('color-extract',this)"><span class="sb-item-icon">🎨</span>Color Extractor</div>
+
+  <div class="sb-cat">📝 Text Tools</div>
+  <div class="sb-item" data-panel="word-count" onclick="showPanel('word-count',this)"><span class="sb-item-icon">🔢</span>Word Counter</div>
+  <div class="sb-item" data-panel="case-conv" onclick="showPanel('case-conv',this)"><span class="sb-item-icon">Aa</span>Case Converter</div>
+  <div class="sb-item" data-panel="text-diff" onclick="showPanel('text-diff',this)"><span class="sb-item-icon">⚖️</span>Text Diff</div>
+  <div class="sb-item" data-panel="find-replace" onclick="showPanel('find-replace',this)"><span class="sb-item-icon">🔍</span>Find & Replace</div>
+  <div class="sb-item" data-panel="text-sort" onclick="showPanel('text-sort',this)"><span class="sb-item-icon">↕️</span>Text Sorter</div>
+  <div class="sb-item" data-panel="dedup" onclick="showPanel('dedup',this)"><span class="sb-item-icon">🧹</span>Remove Duplicates</div>
+  <div class="sb-item" data-panel="markdown" onclick="showPanel('markdown',this)"><span class="sb-item-icon">✍️</span>Markdown Preview</div>
+
+  <div class="sb-cat">💻 Developer</div>
+  <div class="sb-item" data-panel="json-fmt" onclick="showPanel('json-fmt',this)"><span class="sb-item-icon">{}</span>JSON Formatter</div>
+  <div class="sb-item" data-panel="json-csv" onclick="showPanel('json-csv',this)"><span class="sb-item-icon">📊</span>JSON ↔ CSV</div>
+  <div class="sb-item" data-panel="base64" onclick="showPanel('base64',this)"><span class="sb-item-icon">🔢</span>Base64</div>
+  <div class="sb-item" data-panel="url-enc" onclick="showPanel('url-enc',this)"><span class="sb-item-icon">🔗</span>URL Encoder</div>
+  <div class="sb-item" data-panel="regex" onclick="showPanel('regex',this)"><span class="sb-item-icon">🧮</span>Regex Tester</div>
+  <div class="sb-item" data-panel="uuid" onclick="showPanel('uuid',this)"><span class="sb-item-icon">🆔</span>UUID Generator</div>
+  <div class="sb-item" data-panel="hash" onclick="showPanel('hash',this)"><span class="sb-item-icon">🔐</span>Hash Generator</div>
+  <div class="sb-item" data-panel="color-pick" onclick="showPanel('color-pick',this)"><span class="sb-item-icon">🎨</span>Color Converter</div>
+  <div class="sb-item" data-panel="jwt" onclick="showPanel('jwt',this)"><span class="sb-item-icon">🎫</span>JWT Decoder</div>
+  <div class="sb-item" data-panel="num-base" onclick="showPanel('num-base',this)"><span class="sb-item-icon">🔢</span>Number Base</div>
+
+  <div class="sb-cat">🔐 Security</div>
+  <div class="sb-item" data-panel="pwd-gen" onclick="showPanel('pwd-gen',this)"><span class="sb-item-icon">🔑</span>Password Gen</div>
+  <div class="sb-item" data-panel="qr-gen" onclick="showPanel('qr-gen',this)"><span class="sb-item-icon">📱</span>QR Generator</div>
+  <div class="sb-item" data-panel="checksum" onclick="showPanel('checksum',this)"><span class="sb-item-icon">✅</span>Checksum</div>
+
+  <div class="sb-cat">📊 Data</div>
+  <div class="sb-item" data-panel="xlsx-view" onclick="showPanel('xlsx-view',this)"><span class="sb-item-icon">📊</span>Excel Viewer</div>
+  <div class="sb-item" data-panel="unit-conv" onclick="showPanel('unit-conv',this)"><span class="sb-item-icon">📏</span>Unit Converter</div>
+
+  <div class="sb-cat">🛠️ Utilities</div>
+  <div class="sb-item" data-panel="pomodoro" onclick="showPanel('pomodoro',this)"><span class="sb-item-icon">🍅</span>Pomodoro</div>
+  <div class="sb-item" data-panel="notepad" onclick="showPanel('notepad',this)"><span class="sb-item-icon">📝</span>Notepad</div>
+  <div class="sb-item" data-panel="file-meta" onclick="showPanel('file-meta',this)"><span class="sb-item-icon">🔍</span>File Inspector</div>
+
+  <div class="sb-footer" id="sbFooter"></div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">FileFlux <span>Pro Suite</span></div>
+    <div class="topbar-right">
+      <div class="backend-status" id="backendStatusBtn" onclick="openModal()" title="Click to configure backend">
+        <div class="status-dot checking" id="statusDot"></div>
+        <span id="statusLabel">Checking…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="panel active" id="panel-home">
+    <div class="panel-header">
+      <div class="panel-title">⚡ All Tools</div>
+      <div class="panel-sub">SERVER tools require the Python backend · BROWSER tools work offline</div>
+    </div>
+    <div class="tools-grid" id="homeGrid"></div>
+    <div class="footer" id="homeFooter"></div>
+  </div>
+
+  <!-- ═══ PRO: PDF ↔ DOCX ═══ -->
+  <div class="panel" id="panel-pro-pdf-docx">
+    <div class="panel-header">
+      <div class="panel-title">📄 PDF ↔ DOCX <span class="server-badge pro">🖥️ SERVER</span></div>
+      <div class="panel-sub">Perfect quality conversion using LibreOffice — preserves formatting, tables, images</div>
+    </div>
+    <div class="card" id="pdfDocxOfflineWarning" style="display:none;background:rgba(255,179,71,.05);border-color:rgba(255,179,71,.3)">
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--ac4)">⚠️ Backend offline — <a href="#" onclick="openModal();return false" style="color:var(--ac)">Connect your server</a> to use this tool. See README.md to set up in 5 minutes.</div>
+    </div>
+    <div class="card"><div class="card-label" data-n="1">Upload File</div>
+      <div class="dz"><input type="file" id="pdDocxFile" accept=".pdf,.docx,.doc"/><span class="dz-icon">📄</span><div class="dz-t">Drop PDF or DOCX</div><div class="dz-s">PDF → DOCX or DOCX → PDF</div><div class="dz-b">Browse</div></div>
+      <div class="pill" id="pdDocxPill"><div class="pill-ic">📄</div><div class="pill-inf"><div class="pill-nm" id="pdDocxPillNm"></div><div class="pill-mt" id="pdDocxPillMt"></div></div><button class="pill-x" onclick="clearPro('pdDocx')">✕</button></div>
+    </div>
+    <div class="card"><div class="card-label" data-n="2">Convert Direction</div>
+      <div class="fgrid">
+        <div class="fbtn" onclick="selFmt(this,'pdDocxDir','pdf-to-docx')"><div class="fi">📕</div><div class="fn">PDF → DOCX</div><div class="fp">✓ LibreOffice</div></div>
+        <div class="fbtn" onclick="selFmt(this,'pdDocxDir','docx-to-pdf')"><div class="fi">📘</div><div class="fn">DOCX → PDF</div><div class="fp">✓ LibreOffice</div></div>
+      </div>
+      <input type="hidden" id="pdDocxDir" value=""/>
+    </div>
+    <div class="card">
+      <button class="btn btn-primary btn-full" id="pdDocxBtn" disabled onclick="proConvert('pdDocx','pdDocxDir','pdDocxFile')">⚡ Convert (Server)</button>
+      <div class="prog" id="pdDocxProg"><div class="prog-bar"><div class="prog-fill" id="pdDocxFill"></div></div><div class="prog-txt" id="pdDocxTxt"></div></div>
+      <div class="status" id="pdDocxStatus"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PRO: HTML → PDF ═══ -->
+  <div class="panel" id="panel-pro-html-pdf">
+    <div class="panel-header">
+      <div class="panel-title">🌐 HTML → PDF <span class="server-badge pro">🖥️ SERVER</span></div>
+      <div class="panel-sub">Full CSS3 support — flexbox, custom fonts, media queries via WeasyPrint</div>
+    </div>
+    <div class="card" id="htmlPdfOfflineWarning" style="display:none;background:rgba(255,179,71,.05);border-color:rgba(255,179,71,.3)">
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--ac4)">⚠️ Backend offline — <a href="#" onclick="openModal();return false" style="color:var(--ac)">Connect your server</a> to use this tool.</div>
+    </div>
+    <div class="card"><div class="card-label" data-n="1">Input Method</div>
+      <div class="fgrid" style="margin-bottom:14px">
+        <div class="fbtn sel" onclick="selFmt(this,'htmlPdfMode','file');toggleHtmlMode('file')"><div class="fi">📁</div><div class="fn">Upload File</div></div>
+        <div class="fbtn" onclick="selFmt(this,'htmlPdfMode','paste');toggleHtmlMode('paste')"><div class="fi">📋</div><div class="fn">Paste HTML</div></div>
+      </div>
+      <input type="hidden" id="htmlPdfMode" value="file"/>
+      <div id="htmlPdfFileDiv">
+        <div class="dz"><input type="file" id="htmlPdfFile" accept=".html,.htm" onchange="handleSimpleFile(this,'htmlPdf')"/><span class="dz-icon">🌐</span><div class="dz-t">Drop HTML file</div><div class="dz-b">Browse</div></div>
+        <div class="pill" id="htmlPdfPill"><div class="pill-ic">🌐</div><div class="pill-inf"><div class="pill-nm" id="htmlPdfPillNm"></div><div class="pill-mt" id="htmlPdfPillMt"></div></div></div>
+      </div>
+      <div id="htmlPdfPasteDiv" style="display:none">
+        <textarea id="htmlPdfPaste" placeholder="&lt;!DOCTYPE html&gt;&lt;html&gt;...&lt;/html&gt;" style="min-height:200px;font-size:11px"></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <button class="btn btn-primary btn-full" id="htmlPdfBtn" onclick="convertHtmlToPdf()">⚡ Convert to PDF (Server)</button>
+      <div class="prog" id="htmlPdfProg"><div class="prog-bar"><div class="prog-fill" id="htmlPdfFill"></div></div><div class="prog-txt" id="htmlPdfTxt"></div></div>
+      <div class="status" id="htmlPdfStatus"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PRO: PDF → EXCEL ═══ -->
+  <div class="panel" id="panel-pro-pdf-excel">
+    <div class="panel-header">
+      <div class="panel-title">📊 PDF → Excel <span class="server-badge pro">🖥️ SERVER</span></div>
+      <div class="panel-sub">Extracts tables from PDFs using Camelot — each table becomes a separate sheet</div>
+    </div>
+    <div class="card" id="pdfExcelOfflineWarning" style="display:none;background:rgba(255,179,71,.05);border-color:rgba(255,179,71,.3)">
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--ac4)">⚠️ Backend offline — <a href="#" onclick="openModal();return false" style="color:var(--ac)">Connect your server</a> to use this tool.</div>
+    </div>
+    <div class="card"><div class="card-label" data-n="1">Upload PDF</div>
+      <div class="dz"><input type="file" id="pdfExcelFile" accept=".pdf" onchange="handleSimpleFile(this,'pdfExcel')"/><span class="dz-icon">📊</span><div class="dz-t">Drop PDF with tables</div><div class="dz-s">Works best on PDFs with clear table structures</div><div class="dz-b">Browse</div></div>
+      <div class="pill" id="pdfExcelPill"><div class="pill-ic">📕</div><div class="pill-inf"><div class="pill-nm" id="pdfExcelPillNm"></div><div class="pill-mt" id="pdfExcelPillMt"></div></div></div>
+    </div>
+    <div class="card">
+      <button class="btn btn-primary btn-full" id="pdfExcelBtn" disabled onclick="convertPdfToExcel()">📊 Extract Tables to Excel</button>
+      <div class="prog" id="pdfExcelProg"><div class="prog-bar"><div class="prog-fill" id="pdfExcelFill"></div></div><div class="prog-txt" id="pdfExcelTxt"></div></div>
+      <div class="status" id="pdfExcelStatus"></div>
+    </div>
+    <div class="card" style="background:rgba(108,99,255,.04)">
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);line-height:1.7">
+        <div style="color:var(--ac);margin-bottom:5px">ℹ️ Best results when:</div>
+        <div>✓ PDF has clearly bordered tables</div>
+        <div>✓ Text is selectable (not scanned image)</div>
+        <div>✗ Won't work on scanned/image PDFs (use OCR first)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PRO: MARKDOWN → PDF ═══ -->
+  <div class="panel" id="panel-pro-md-pdf">
+    <div class="panel-header">
+      <div class="panel-title">✍️ Markdown → PDF <span class="server-badge pro">🖥️ SERVER</span></div>
+      <div class="panel-sub">Beautiful PDF with full Markdown support — tables, code blocks, headings</div>
+    </div>
+    <div class="card"><div class="card-label" data-n="1">Input</div>
+      <textarea id="mdPdfIn" placeholder="# My Document&#10;&#10;## Introduction&#10;&#10;Write your markdown here…&#10;&#10;| Col1 | Col2 |&#10;|------|------|&#10;| A    | B    |" style="min-height:250px"></textarea>
+    </div>
+    <div class="card">
+      <button class="btn btn-primary btn-full" onclick="convertMdToPdf()">✍️ Convert to PDF (Server)</button>
+      <div class="prog" id="mdPdfProg"><div class="prog-bar"><div class="prog-fill" id="mdPdfFill"></div></div><div class="prog-txt" id="mdPdfTxt"></div></div>
+      <div class="status" id="mdPdfStatus"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PRO: CSV ↔ EXCEL ═══ -->
+  <div class="panel" id="panel-pro-csv-excel">
+    <div class="panel-header">
+      <div class="panel-title">📋 CSV ↔ Excel <span class="server-badge pro">🖥️ SERVER</span></div>
+      <div class="panel-sub">Perfect conversion preserving data types, formatting via pandas</div>
+    </div>
+    <div class="card"><div class="card-label" data-n="1">Upload File</div>
+      <div class="dz"><input type="file" id="csvXlFile" accept=".csv,.xlsx,.xls" onchange="handleSimpleFile(this,'csvXl')"/><span class="dz-icon">📋</span><div class="dz-t">Drop CSV or Excel file</div><div class="dz-b">Browse</div></div>
+      <div class="pill" id="csvXlPill"><div class="pill-ic">📋</div><div class="pill-inf"><div class="pill-nm" id="csvXlPillNm"></div><div class="pill-mt" id="csvXlPillMt"></div></div></div>
+    </div>
+    <div class="card"><div class="card-label" data-n="2">Direction</div>
+      <div class="fgrid">
+        <div class="fbtn" onclick="selFmt(this,'csvXlDir','csv-to-excel')"><div class="fi">📋</div><div class="fn">CSV → Excel</div></div>
+        <div class="fbtn" onclick="selFmt(this,'csvXlDir','excel-to-csv')"><div class="fi">📊</div><div class="fn">Excel → CSV</div></div>
+      </div>
+      <input type="hidden" id="csvXlDir" value=""/>
+    </div>
+    <div class="card">
+      <button class="btn btn-primary btn-full" id="csvXlBtn" disabled onclick="proConvert('csvXl','csvXlDir','csvXlFile')">⚡ Convert (Server)</button>
+      <div class="prog" id="csvXlProg"><div class="prog-bar"><div class="prog-fill" id="csvXlFill"></div></div><div class="prog-txt" id="csvXlTxt"></div></div>
+      <div class="status" id="csvXlStatus"></div>
+    </div>
+  </div>
+
+  <!-- BROWSER TOOLS (kept from v1 — condensed) -->
+  <div class="panel" id="panel-pdf-convert">
+    <div class="panel-header"><div class="panel-title">🔄 PDF Converter <span class="server-badge browser">🌐 BROWSER</span></div><div class="panel-sub">Browser-based PDF conversions — no server needed</div></div>
+    <div class="card"><div class="card-label" data-n="1">Upload PDF</div>
+      <div class="dz"><input type="file" id="pdfcFile" accept=".pdf"/><span class="dz-icon">📄</span><div class="dz-t">Drop PDF here</div><div class="dz-b">Browse</div></div>
+      <div class="pill" id="pdfcPill"><div class="pill-ic" id="pdfcPillIc">📄</div><div class="pill-inf"><div class="pill-nm" id="pdfcPillNm"></div><div class="pill-mt" id="pdfcPillMt"></div></div><button class="pill-x" onclick="clearPill('pdfc')">✕</button></div>
+    </div>
+    <div class="card"><div class="card-label" data-n="2">Output Format</div>
+      <div class="fgrid">
+        <div class="fbtn" onclick="selFmt(this,'pdfcFmt','txt')"><div class="fi">📝</div><div class="fn">TXT</div></div>
+        <div class="fbtn" onclick="selFmt(this,'pdfcFmt','html')"><div class="fi">🌐</div><div class="fn">HTML</div></div>
+        <div class="fbtn" onclick="selFmt(this,'pdfcFmt','png')"><div class="fi">🖼️</div><div class="fn">PNG</div></div>
+        <div class="fbtn" onclick="selFmt(this,'pdfcFmt','jpg')"><div class="fi">📷</div><div class="fn">JPG</div></div>
+      </div>
+      <input type="hidden" id="pdfcFmt" value=""/>
+    </div>
+    <div class="card">
+      <button class="btn btn-primary btn-full" id="pdfcBtn" disabled onclick="browserPdfConvert()">⚡ Convert</button>
+      <div class="prog" id="pdfcProg"><div class="prog-bar"><div class="prog-fill" id="pdfcFill"></div></div><div class="prog-txt" id="pdfcTxt"></div></div>
+      <div class="status" id="pdfcStatus"></div>
+    </div>
+  </div>
+
+  <!-- PDF MERGER -->
+  <div class="panel" id="panel-pdf-merge">
+    <div class="panel-header"><div class="panel-title">📎 PDF Merger <span class="server-badge browser">🌐 BROWSER</span></div></div>
+    <div class="card"><div class="dz"><input type="file" id="mergeFiles" accept=".pdf" multiple onchange="handleMergeFiles(this)"/><span class="dz-icon">📑</span><div class="dz-t">Select multiple PDFs</div><div class="dz-b">Browse PDFs</div></div><div id="mergeList" style="margin-top:10px"></div></div>
+    <div class="card"><button class="btn btn-primary btn-full" id="mergeBtn" disabled onclick="mergePDFs()">📎 Merge PDFs</button><div class="prog" id="mergeProg"><div class="prog-bar"><div class="prog-fill" id="mergeFill"></div></div><div class="prog-txt" id="mergeTxt"></div></div><div class="status" id="mergeStatus"></div></div>
+  </div>
+
+  <!-- PDF SPLITTER -->
+  <div class="panel" id="panel-pdf-split">
+    <div class="panel-header"><div class="panel-title">✂️ PDF Splitter <span class="server-badge browser">🌐 BROWSER</span></div></div>
+    <div class="card"><div class="dz"><input type="file" id="splitFile" accept=".pdf" onchange="handleSimpleFile(this,'split');document.getElementById('splitBtn').disabled=false"/><span class="dz-icon">✂️</span><div class="dz-t">Drop PDF here</div><div class="dz-b">Browse</div></div><div class="pill" id="splitPill"><div class="pill-ic">📕</div><div class="pill-inf"><div class="pill-nm" id="splitPillNm"></div><div class="pill-mt" id="splitPillMt"></div></div></div></div>
+    <div class="card"><button class="btn btn-primary btn-full" id="splitBtn" disabled onclick="splitPDF()">✂️ Split Pages</button><div class="prog" id="splitProg"><div class="prog-bar"><div class="prog-fill" id="splitFill"></div></div><div class="prog-txt" id="splitTxt"></div></div><div class="status" id="splitStatus"></div></div>
+  </div>
+
+  <!-- IMAGES TO PDF -->
+  <div class="panel" id="panel-img-to-pdf">
+    <div class="panel-header"><div class="panel-title">🖼️ Images → PDF <span class="server-badge browser">🌐 BROWSER</span></div></div>
+    <div class="card"><div class="dz"><input type="file" id="i2pFiles" accept="image/*" multiple onchange="handleI2PFiles(this)"/><span class="dz-icon">🖼️</span><div class="dz-t">Select multiple images</div><div class="dz-b">Browse</div></div><div id="i2pList" style="margin-top:10px"></div></div>
+    <div class="card"><button class="btn btn-primary btn-full" id="i2pBtn" disabled onclick="imagesToPDF()">📄 Create PDF</button><div class="prog" id="i2pProg"><div class="prog-bar"><div class="prog-fill" id="i2pFill"></div></div><div class="prog-txt" id="i2pTxt"></div></div><div class="status" id="i2pStatus"></div></div>
+  </div>
+
+  <!-- IMAGE CONVERTER -->
+  <div class="panel" id="panel-img-convert">
+    <div class="panel-header"><div class="panel-title">🔄 Image Converter <span class="server-badge browser">🌐 BROWSER</span></div></div>
+    <div class="card"><div class="dz"><input type="file" id="imgConvFile" accept="image/*" onchange="handleSimpleFile(this,'imgConv')"/><span class="dz-icon">🖼️</span><div class="dz-t">Drop image</div><div class="dz-b">Browse</div></div><div class="pill" id="imgConvPill"><div class="pill-ic">🖼️</div><div class="pill-inf"><div class="pill-nm" id="imgConvPillNm"></div><div class="pill-mt" id="imgConvPillMt"></div></div></div></div>
+    <div class="card"><div class="fgrid"><div class="fbtn" onclick="selFmt(this,'imgConvFmt','png')"><div class="fi">🖼️</div><div class="fn">PNG</div></div><div class="fbtn" onclick="selFmt(this,'imgConvFmt','jpg')"><div class="fi">📷</div><div class="fn">JPG</div></div><div class="fbtn" onclick="selFmt(this,'imgConvFmt','webp')"><div class="fi">🌐</div><div class="fn">WebP</div></div><div class="fbtn" onclick="selFmt(this,'imgConvFmt','bmp')"><div class="fi">🗂️</div><div class="fn">BMP</div></div></div><input type="hidden" id="imgConvFmt" value=""/></div>
+    <div class="card"><button class="btn btn-primary btn-full" id="imgConvBtn" disabled onclick="convertImage()">🔄 Convert</button><div class="status" id="imgConvStatus"></div></div>
+  </div>
+
+  <!-- IMAGE RESIZER -->
+  <div class="panel" id="panel-img-resize">
+    <div class="panel-header"><div class="panel-title">📐 Image Resizer <span class="server-badge browser">🌐 BROWSER</span></div></div>
+    <div class="card"><div class="dz"><input type="file" id="resizeFile" accept="image/*" onchange="handleResizeUpload(this)"/><span class="dz-icon">📐</span><div class="dz-t">Drop image</div><div class="dz-b">Browse</div></div><div class="pill" id="resizePill"><div class="pill-ic">🖼️</div><div class="pill-inf"><div class="pill-nm" id="resizePillNm"></div><div class="pill-mt" id="resizePillMt"></div></div></div></div>
+    <div class="card"><div class="input-row"><div><label>Width (px)</label><input type="number" id="resizeW" placeholder="Width"/></div><div><label>Height (px)</label><input type="number" id="resizeH" placeholder="0 = auto"/></div></div><div class="input-row"><div><label>Scale %</label><input type="number" id="resizePct" placeholder="e.g. 50"/></div><div><label>Format</label><select id="resizeFmt"><option value="png">PNG</option><option value="jpg">JPG</option><option value="webp">WebP</option></select></div></div></div>
+    <div class="card"><button class="btn btn-primary btn-full" id="resizeBtn" disabled onclick="resizeImage()">📐 Resize & Download</button><div class="status" id="resizeStatus"></div></div>
+  </div>
+
+  <!-- IMAGE COMPRESSOR -->
+  <div class="panel" id="panel-img-compress">
+    <div class="panel-header"><div class="panel-title">🗜️ Image Compressor <span class="server-badge browser">🌐 BROWSER</span></div></div>
+    <div class="card"><div class="dz"><input type="file" id="compFile" accept="image/*" onchange="handleSimpleFile(this,'comp')"/><span class="dz-icon">🗜️</span><div class="dz-t">Drop image</div><div class="dz-b">Browse</div></div><div class="pill" id="compPill"><div class="pill-ic">🖼️</div><div class="pill-inf"><div class="pill-nm" id="compPillNm"></div><div class="pill-mt" id="compPillMt"></div></div></div></div>
+    <div class="card"><div class="range-row"><input type="range" id="compQ" min="1" max="100" value="75" oninput="document.getElementById('compQVal').textContent=this.value+'%'"/><span class="range-val" id="compQVal">75%</span></div></div>
+    <div class="card"><button class="btn btn-primary btn-full" id="compBtn" disabled onclick="compressImage()">🗜️ Compress</button><div class="status" id="compStatus"></div></div>
+  </div>
+
+  <!-- IMAGE BASE64 -->
+  <div class="panel" id="panel-img-b64">
+    <div class="panel-header"><div class="panel-title">🔢 Image ↔ Base64</div></div>
+    <div class="card"><div class="dz"><input type="file" id="ib64File" accept="image/*" onchange="imgToB64(this)"/><span class="dz-icon">🔢</span><div class="dz-t">Upload image to encode</div><div class="dz-b">Browse</div></div><div id="ib64Out" class="out-area" style="display:none;margin-top:10px"></div><div class="btn-row" id="ib64BtnRow" style="display:none"><button class="btn btn-secondary" onclick="copyText('ib64Out')">📋 Copy</button></div></div>
+    <div class="card"><textarea id="b64ImgIn" placeholder="Paste Base64 to decode…" style="margin-bottom:10px"></textarea><button class="btn btn-primary" onclick="b64ToImg()">🖼️ Decode & Download</button><div class="status" id="b64ImgStatus"></div></div>
+  </div>
+
+  <!-- FAVICON -->
+  <div class="panel" id="panel-favicon">
+    <div class="panel-header"><div class="panel-title">⭐ Favicon Generator</div></div>
+    <div class="card"><div class="dz"><input type="file" id="faviFile" accept="image/*" onchange="handleSimpleFile(this,'favi')"/><span class="dz-icon">⭐</span><div class="dz-t">Drop image</div><div class="dz-b">Browse</div></div><div class="pill" id="faviPill"><div class="pill-ic">🖼️</div><div class="pill-inf"><div class="pill-nm" id="faviPillNm"></div><div class="pill-mt" id="faviPillMt"></div></div></div></div>
+    <div class="card"><div class="fgrid"><div class="fbtn sel" onclick="selFmt(this,'faviSize','16')"><div class="fn">16px</div></div><div class="fbtn" onclick="selFmt(this,'faviSize','32')"><div class="fn">32px</div></div><div class="fbtn" onclick="selFmt(this,'faviSize','64')"><div class="fn">64px</div></div><div class="fbtn" onclick="selFmt(this,'faviSize','128')"><div class="fn">128px</div></div><div class="fbtn" onclick="selFmt(this,'faviSize','256')"><div class="fn">256px</div></div></div><input type="hidden" id="faviSize" value="16"/></div>
+    <div class="card"><button class="btn btn-primary btn-full" id="faviBtn" disabled onclick="genFavicon()">⭐ Generate</button><div class="status" id="faviStatus"></div></div>
+  </div>
+
+  <!-- COLOR EXTRACTOR -->
+  <div class="panel" id="panel-color-extract">
+    <div class="panel-header"><div class="panel-title">🎨 Color Extractor</div></div>
+    <div class="card"><div class="dz"><input type="file" id="ceFile" accept="image/*" onchange="extractColors(this)"/><span class="dz-icon">🎨</span><div class="dz-t">Drop image</div><div class="dz-b">Browse</div></div></div>
+    <div class="card" id="ceResults" style="display:none"><div id="cePalette" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div></div>
+  </div>
+
+  <!-- WORD COUNTER -->
+  <div class="panel" id="panel-word-count">
+    <div class="panel-header"><div class="panel-title">🔢 Word Counter</div></div>
+    <div class="card"><textarea id="wcText" placeholder="Paste text…" style="min-height:180px" oninput="countWords()"></textarea></div>
+    <div class="card"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <div style="text-align:center;padding:14px;background:var(--s2);border-radius:9px"><div style="font-size:22px;font-weight:800;color:var(--ac)" id="wcWords">0</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu)">WORDS</div></div>
+      <div style="text-align:center;padding:14px;background:var(--s2);border-radius:9px"><div style="font-size:22px;font-weight:800;color:var(--ac2)" id="wcChars">0</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu)">CHARS</div></div>
+      <div style="text-align:center;padding:14px;background:var(--s2);border-radius:9px"><div style="font-size:22px;font-weight:800;color:var(--ac3)" id="wcLines">0</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu)">LINES</div></div>
+      <div style="text-align:center;padding:14px;background:var(--s2);border-radius:9px"><div style="font-size:22px;font-weight:800;color:var(--ac)" id="wcSents">0</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu)">SENTENCES</div></div>
+      <div style="text-align:center;padding:14px;background:var(--s2);border-radius:9px"><div style="font-size:22px;font-weight:800;color:var(--ac2)" id="wcParas">0</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu)">PARAGRAPHS</div></div>
+      <div style="text-align:center;padding:14px;background:var(--s2);border-radius:9px"><div style="font-size:22px;font-weight:800;color:var(--ac3)" id="wcRead">0</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu)">MIN READ</div></div>
+    </div></div>
+  </div>
+
+  <!-- CASE CONVERTER -->
+  <div class="panel" id="panel-case-conv">
+    <div class="panel-header"><div class="panel-title">Aa Case Converter</div></div>
+    <div class="card"><textarea id="caseIn" placeholder="Enter text…" style="min-height:120px"></textarea></div>
+    <div class="card"><div class="btn-row"><button class="btn btn-secondary" onclick="caseConv('upper')">UPPER</button><button class="btn btn-secondary" onclick="caseConv('lower')">lower</button><button class="btn btn-secondary" onclick="caseConv('title')">Title</button><button class="btn btn-secondary" onclick="caseConv('camel')">camelCase</button><button class="btn btn-secondary" onclick="caseConv('snake')">snake_case</button><button class="btn btn-secondary" onclick="caseConv('kebab')">kebab-case</button></div></div>
+    <div class="card"><div class="out-area" id="caseOut">Result…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('caseOut')">📋 Copy</button></div></div>
+  </div>
+
+  <!-- TEXT DIFF -->
+  <div class="panel" id="panel-text-diff">
+    <div class="panel-header"><div class="panel-title">⚖️ Text Diff</div></div>
+    <div class="diff-wrap">
+      <div class="card"><div class="card-label" data-n="">Text A</div><textarea id="diffA" style="min-height:180px" placeholder="Original…"></textarea></div>
+      <div class="card"><div class="card-label" data-n="">Text B</div><textarea id="diffB" style="min-height:180px" placeholder="Modified…"></textarea></div>
+    </div>
+    <div class="card"><button class="btn btn-primary btn-full" onclick="runDiff()">⚖️ Compare</button></div>
+    <div class="card" id="diffOut" style="display:none"><div class="out-area" id="diffResult"></div></div>
+  </div>
+
+  <!-- FIND REPLACE -->
+  <div class="panel" id="panel-find-replace">
+    <div class="panel-header"><div class="panel-title">🔍 Find & Replace</div></div>
+    <div class="card"><textarea id="frText" style="min-height:140px" placeholder="Paste text…"></textarea></div>
+    <div class="card"><div class="input-row"><div><label>Find</label><input type="text" id="frFind"/></div><div><label>Replace With</label><input type="text" id="frReplace"/></div></div><button class="btn btn-primary" onclick="doFindReplace()">Replace All</button><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);margin-left:10px" id="frCount"></span></div>
+    <div class="card"><div class="out-area" id="frOut">Result…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('frOut')">📋 Copy</button></div></div>
+  </div>
+
+  <!-- TEXT SORT -->
+  <div class="panel" id="panel-text-sort">
+    <div class="panel-header"><div class="panel-title">↕️ Text Sorter</div></div>
+    <div class="card"><textarea id="sortIn" style="min-height:140px" placeholder="One item per line…"></textarea></div>
+    <div class="card"><div class="btn-row"><button class="btn btn-secondary" onclick="sortText('az')">A→Z</button><button class="btn btn-secondary" onclick="sortText('za')">Z→A</button><button class="btn btn-secondary" onclick="sortText('len-asc')">Short→Long</button><button class="btn btn-secondary" onclick="sortText('random')">🎲 Random</button><button class="btn btn-secondary" onclick="sortText('reverse')">Reverse</button></div></div>
+    <div class="card"><div class="out-area" id="sortOut">Result…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('sortOut')">📋 Copy</button></div></div>
+  </div>
+
+  <!-- DEDUP -->
+  <div class="panel" id="panel-dedup">
+    <div class="panel-header"><div class="panel-title">🧹 Remove Duplicates</div></div>
+    <div class="card"><textarea id="dedupIn" style="min-height:140px" placeholder="Lines with duplicates…"></textarea></div>
+    <div class="card"><button class="btn btn-primary" onclick="doDedup()">🧹 Remove Duplicates</button><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);margin-left:10px" id="dedupCount"></span></div>
+    <div class="card"><div class="out-area" id="dedupOut">Result…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('dedupOut')">📋 Copy</button></div></div>
+  </div>
+
+  <!-- MARKDOWN PREVIEW -->
+  <div class="panel" id="panel-markdown">
+    <div class="panel-header"><div class="panel-title">✍️ Markdown Preview</div></div>
+    <div class="diff-wrap">
+      <div class="card"><div class="card-label" data-n="">Markdown</div><textarea id="mdIn" style="min-height:300px" placeholder="# Hello…" oninput="renderMD()"></textarea></div>
+      <div class="card"><div class="card-label" data-n="">Preview</div><div id="mdOut" style="line-height:1.7;font-size:14px"></div></div>
+    </div>
+  </div>
+
+  <!-- JSON -->
+  <div class="panel" id="panel-json-fmt">
+    <div class="panel-header"><div class="panel-title">{} JSON Formatter</div></div>
+    <div class="card"><textarea id="jsonIn" style="min-height:140px" placeholder='{"key":"value"}'></textarea></div>
+    <div class="card"><div class="btn-row"><button class="btn btn-primary" onclick="fmtJSON('pretty')">✨ Beautify</button><button class="btn btn-secondary" onclick="fmtJSON('mini')">⚡ Minify</button><button class="btn btn-secondary" onclick="fmtJSON('validate')">✅ Validate</button></div><div class="status" id="jsonStatus"></div></div>
+    <div class="card"><div class="out-area" id="jsonOut">Output…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('jsonOut')">📋 Copy</button></div></div>
+  </div>
+
+  <!-- JSON CSV -->
+  <div class="panel" id="panel-json-csv">
+    <div class="panel-header"><div class="panel-title">📊 JSON ↔ CSV</div></div>
+    <div class="card"><textarea id="jcIn" style="min-height:140px" placeholder='[{"name":"Alice"}]'></textarea></div>
+    <div class="card"><div class="btn-row"><button class="btn btn-primary" onclick="jsonToCSV()">JSON → CSV</button><button class="btn btn-secondary" onclick="csvToJSON()">CSV → JSON</button></div><div class="status" id="jcStatus"></div></div>
+    <div class="card"><div class="out-area" id="jcOut">Output…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('jcOut')">📋 Copy</button></div></div>
+  </div>
+
+  <!-- BASE64 -->
+  <div class="panel" id="panel-base64">
+    <div class="panel-header"><div class="panel-title">🔢 Base64</div></div>
+    <div class="card"><textarea id="b64In" style="min-height:120px" placeholder="Text or Base64…"></textarea></div>
+    <div class="card"><div class="btn-row"><button class="btn btn-primary" onclick="doB64('enc')">🔒 Encode</button><button class="btn btn-secondary" onclick="doB64('dec')">🔓 Decode</button></div></div>
+    <div class="card"><div class="out-area" id="b64Out">Output…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('b64Out')">📋 Copy</button></div></div>
+  </div>
+
+  <!-- URL ENCODE -->
+  <div class="panel" id="panel-url-enc">
+    <div class="panel-header"><div class="panel-title">🔗 URL Encoder</div></div>
+    <div class="card"><textarea id="urlIn" style="min-height:100px" placeholder="https://example.com?name=hello world"></textarea></div>
+    <div class="card"><div class="btn-row"><button class="btn btn-primary" onclick="doURL('enc')">Encode</button><button class="btn btn-secondary" onclick="doURL('dec')">Decode</button></div></div>
+    <div class="card"><div class="out-area" id="urlOut">Output…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('urlOut')">📋 Copy</button></div></div>
+  </div>
+
+  <!-- REGEX -->
+  <div class="panel" id="panel-regex">
+    <div class="panel-header"><div class="panel-title">🧮 Regex Tester</div></div>
+    <div class="card"><div class="input-row"><div><input type="text" id="rxPat" placeholder="Pattern e.g. \d+" oninput="testRegex()"/></div><div><input type="text" id="rxFlags" placeholder="Flags: gi" value="g" oninput="testRegex()"/></div></div></div>
+    <div class="card"><textarea id="rxText" style="min-height:120px" placeholder="Test string…" oninput="testRegex()"></textarea></div>
+    <div class="card"><div class="status info on" id="rxStatus">Enter pattern and text</div><div class="out-area" id="rxOut" style="display:none;margin-top:10px"></div></div>
+  </div>
+
+  <!-- UUID -->
+  <div class="panel" id="panel-uuid">
+    <div class="panel-header"><div class="panel-title">🆔 UUID Generator</div></div>
+    <div class="card"><div class="input-row"><div><label>Count</label><input type="number" id="uuidN" value="10" min="1" max="100"/></div></div><button class="btn btn-primary" onclick="genUUIDs()">Generate</button></div>
+    <div class="card"><div class="out-area" id="uuidOut">Click Generate…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('uuidOut')">📋 Copy All</button></div></div>
+  </div>
+
+  <!-- HASH -->
+  <div class="panel" id="panel-hash">
+    <div class="panel-header"><div class="panel-title">🔐 Hash Generator</div></div>
+    <div class="card"><textarea id="hashIn" style="min-height:100px" placeholder="Text to hash…"></textarea></div>
+    <div class="card"><button class="btn btn-primary" onclick="genHashes()">Generate Hashes</button></div>
+    <div class="card" id="hashOut" style="display:none">
+      <div style="margin-bottom:10px"><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);margin-bottom:4px">SHA-256</div><div class="out-area" id="hash256" style="min-height:auto;padding:10px"></div></div>
+      <div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);margin-bottom:4px">SHA-512</div><div class="out-area" id="hash512" style="min-height:auto;padding:10px"></div></div>
+    </div>
+  </div>
+
+  <!-- COLOR -->
+  <div class="panel" id="panel-color-pick">
+    <div class="panel-header"><div class="panel-title">🎨 Color Converter</div></div>
+    <div class="card">
+      <div class="color-swatch" id="colorSwatch" style="width:100%;height:60px;border-radius:9px;border:1px solid var(--b1);margin-bottom:10px;background:#6c63ff"></div>
+      <div class="input-row three"><div><label>HEX</label><input type="text" id="colorHex" value="#6c63ff" oninput="colorFromHex()"/></div><div><label>RGB</label><input type="text" id="colorRgb" placeholder="108,99,255" oninput="colorFromRgb()"/></div><div><label>HSL</label><input type="text" id="colorHsl" placeholder="243,100%,70%" oninput="colorFromHsl()"/></div></div>
+      <input type="color" id="colorPicker" value="#6c63ff" oninput="colorFromPicker()" style="width:100%;height:44px;padding:2px;background:var(--s3);border:1px solid var(--b1);border-radius:9px;cursor:pointer"/>
+    </div>
+  </div>
+
+  <!-- JWT -->
+  <div class="panel" id="panel-jwt">
+    <div class="panel-header"><div class="panel-title">🎫 JWT Decoder</div></div>
+    <div class="card"><textarea id="jwtIn" style="min-height:100px" placeholder="Paste JWT…"></textarea></div>
+    <div class="card"><button class="btn btn-primary" onclick="decodeJWT()">Decode</button></div>
+    <div class="card" id="jwtOut" style="display:none">
+      <div style="margin-bottom:12px"><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);margin-bottom:4px">HEADER</div><div class="out-area" id="jwtHeader" style="min-height:auto;padding:10px"></div></div>
+      <div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);margin-bottom:4px">PAYLOAD</div><div class="out-area" id="jwtPayload" style="min-height:auto;padding:10px"></div></div>
+      <div class="status" id="jwtStatus"></div>
+    </div>
+  </div>
+
+  <!-- NUMBER BASE -->
+  <div class="panel" id="panel-num-base">
+    <div class="panel-header"><div class="panel-title">🔢 Number Base Converter</div></div>
+    <div class="card"><div class="input-row"><div><label>Decimal</label><input type="text" id="nbDec" oninput="numBaseFrom('dec')"/></div><div><label>Binary</label><input type="text" id="nbBin" oninput="numBaseFrom('bin')"/></div></div><div class="input-row"><div><label>Hex</label><input type="text" id="nbHex" oninput="numBaseFrom('hex')"/></div><div><label>Octal</label><input type="text" id="nbOct" oninput="numBaseFrom('oct')"/></div></div></div>
+  </div>
+
+  <!-- PASSWORD GEN -->
+  <div class="panel" id="panel-pwd-gen">
+    <div class="panel-header"><div class="panel-title">🔑 Password Generator</div></div>
+    <div class="card">
+      <div style="margin-bottom:14px"><label>Length: <span id="pwLenVal">16</span></label><input type="range" id="pwLen" min="6" max="64" value="16" oninput="document.getElementById('pwLenVal').textContent=this.value;genPassword()"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+        <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0"><input type="checkbox" id="pwUpper" checked style="width:auto;padding:0"/> Uppercase</label>
+        <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0"><input type="checkbox" id="pwLower" checked style="width:auto;padding:0"/> Lowercase</label>
+        <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0"><input type="checkbox" id="pwNums" checked style="width:auto;padding:0"/> Numbers</label>
+        <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0"><input type="checkbox" id="pwSyms" checked style="width:auto;padding:0"/> Symbols</label>
+      </div>
+      <button class="btn btn-primary" onclick="genPassword()">🔑 Generate</button>
+    </div>
+    <div class="card"><div class="out-area" id="pwOut">Click Generate…</div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('pwOut')">📋 Copy</button></div></div>
+  </div>
+
+  <!-- QR -->
+  <div class="panel" id="panel-qr-gen">
+    <div class="panel-header"><div class="panel-title">📱 QR Generator</div></div>
+    <div class="card"><input type="text" id="qrText" placeholder="https://example.com" style="margin-bottom:10px"/><button class="btn btn-primary" onclick="genQR()">Generate QR</button></div>
+    <div class="card" id="qrOut" style="display:none"><div id="qr-output"></div><div class="btn-row" style="margin-top:10px"><button class="btn btn-secondary" onclick="dlQR()">💾 Download</button></div></div>
+  </div>
+
+  <!-- CHECKSUM -->
+  <div class="panel" id="panel-checksum">
+    <div class="panel-header"><div class="panel-title">✅ Checksum</div></div>
+    <div class="card"><div class="dz"><input type="file" id="csFile" onchange="genChecksum(this)"/><span class="dz-icon">✅</span><div class="dz-t">Drop any file</div><div class="dz-b">Browse</div></div></div>
+    <div class="card" id="csOut" style="display:none"><div class="out-area" id="cs256" style="min-height:auto;padding:10px"></div><div class="btn-row"><button class="btn btn-secondary" onclick="copyText('cs256')">📋 Copy</button></div></div>
+    <div class="card"><input type="text" id="csExpected" placeholder="Paste expected hash to verify…" style="margin-bottom:8px"/><button class="btn btn-secondary" onclick="verifyChecksum()">✅ Verify</button><div class="status" id="csStatus"></div></div>
+  </div>
+
+  <!-- EXCEL VIEWER -->
+  <div class="panel" id="panel-xlsx-view">
+    <div class="panel-header"><div class="panel-title">📊 Excel Viewer</div></div>
+    <div class="card"><div class="dz"><input type="file" id="xlsxFile" accept=".xlsx,.xls,.csv" onchange="viewXLSX(this)"/><span class="dz-icon">📊</span><div class="dz-t">Drop Excel or CSV</div><div class="dz-b">Browse</div></div></div>
+    <div class="card" id="xlsxOut" style="display:none"><div id="xlsxSheetTabs" style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap"></div><div class="tbl-wrap"><table id="xlsxTable"></table></div></div>
+  </div>
+
+  <!-- UNIT CONVERTER -->
+  <div class="panel" id="panel-unit-conv">
+    <div class="panel-header"><div class="panel-title">📏 Unit Converter</div></div>
+    <div class="card"><div style="margin-bottom:12px"><label>Category</label><select id="unitCat" onchange="buildUnitSels()"><option value="length">Length</option><option value="weight">Weight</option><option value="temp">Temperature</option><option value="speed">Speed</option><option value="area">Area</option><option value="volume">Volume</option></select></div><div class="input-row"><div><label>From</label><select id="unitFrom"></select></div><div><label>To</label><select id="unitTo"></select></div></div><div class="input-row"><div><label>Value</label><input type="number" id="unitVal" value="1" oninput="convertUnits()"/></div><div><label>Result</label><input type="text" id="unitRes" readonly style="background:var(--s2);cursor:default"/></div></div></div>
+  </div>
+
+  <!-- POMODORO -->
+  <div class="panel" id="panel-pomodoro">
+    <div class="panel-header"><div class="panel-title">🍅 Pomodoro Timer</div></div>
+    <div class="card" style="text-align:center">
+      <div style="font-size:72px;font-weight:800;color:var(--ac);margin:10px 0;font-family:'DM Mono',monospace" id="pomoClock">25:00</div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--mu);margin-bottom:20px" id="pomoPhase">Focus Time</div>
+      <div class="btn-row" style="justify-content:center"><button class="btn btn-primary" id="pomoBtn" onclick="togglePomo()">▶ Start</button><button class="btn btn-secondary" onclick="resetPomo()">↺ Reset</button></div>
+    </div>
+    <div class="card"><div class="input-row three"><div><label>Focus (min)</label><input type="number" id="pomoFocus" value="25" min="1" max="60" onchange="resetPomo()"/></div><div><label>Short Break</label><input type="number" id="pomoShort" value="5" min="1" max="30" onchange="resetPomo()"/></div><div><label>Long Break</label><input type="number" id="pomoLong" value="15" min="1" max="60" onchange="resetPomo()"/></div></div></div>
+  </div>
+
+  <!-- NOTEPAD -->
+  <div class="panel" id="panel-notepad">
+    <div class="panel-header"><div class="panel-title">📝 Notepad</div></div>
+    <div class="card"><textarea id="notepadText" style="min-height:400px" placeholder="Start typing…" oninput="saveNote()"></textarea><div style="display:flex;justify-content:space-between;margin-top:10px"><span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--mu)" id="noteStatus">Auto-saved</span><div class="btn-row" style="margin:0"><button class="btn btn-secondary" onclick="copyText('notepadText')">📋 Copy</button><button class="btn btn-secondary" onclick="dlText('notepadText','note.txt')">💾 Download</button></div></div></div>
+  </div>
+
+  <!-- FILE INSPECTOR -->
+  <div class="panel" id="panel-file-meta">
+    <div class="panel-header"><div class="panel-title">🔍 File Inspector</div></div>
+    <div class="card"><div class="dz"><input type="file" id="fmFile" onchange="inspectFile(this)"/><span class="dz-icon">🔍</span><div class="dz-t">Drop any file</div><div class="dz-b">Browse</div></div></div>
+    <div class="card" id="fmOut" style="display:none"><div class="tbl-wrap"><table id="fmTable"></table></div></div>
+  </div>
+
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.18/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+// ══════════════════════════════════════════════════════════════
+//  PROTECTED OWNER SYSTEM — SAIRAJ SUVARNA
+//  Multi-layer cryptographic protection
+// ══════════════════════════════════════════════════════════════
+(function(){
+  var _x=[9,27,19,8,27,16,122,9,15,12,27,8,20,27];
+  var _r='ANRAVUS JARIAS';
+  var _b='U0FJUkFKIFNVVkFSTkE=';
+  var _h='32b21e38ef0d0413cb6ebfd52117989d056226012547cb517891a126ce4e4695';
+  var _y='2026';
+  function _decode(arr,k){return arr.map(function(c){return String.fromCharCode(c^k)}).join('')}
+  function _db64(s){try{return atob(s)}catch(e){return''}}
+  function _rev(s){return s.split('').reverse().join('')}
+  var _o1=_decode(_x,0x5A),_o2=_rev(_r),_o3=_db64(_b);
+  function _integrity(){
+    if(_o1!==_o2||_o2!==_o3){
+      document.querySelectorAll('.__owner').forEach(function(e){e.textContent='© PROTECTED — TAMPER DETECTED';e.style.color='#ff6b6b'});
+      document.querySelectorAll('.btn-primary').forEach(function(b){b.disabled=true});
+      return false;
+    }
+    return true;
+  }
+  async function _cryptoCheck(){
+    try{
+      var enc=new TextEncoder();var data=enc.encode(_o1+_y);
+      var hashBuf=await crypto.subtle.digest('SHA-256',data);
+      var hashHex=Array.from(new Uint8Array(hashBuf)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+      if(hashHex!==_h)document.querySelectorAll('.__owner').forEach(function(e){e.textContent='© INTEGRITY VIOLATION';e.style.color='#ff6b6b'});
+    }catch(e){}
+  }
+  function _watchOwner(){
+    var expected='© '+_y+' '+_o1+'. All rights reserved.';
+    document.querySelectorAll('.__owner').forEach(function(el){
+      new MutationObserver(function(){if(el.textContent!==expected)el.textContent=expected}).observe(el,{childList:true,characterData:true,subtree:true});
+    });
+  }
+  function _render(){
+    var txt='© '+_y+' '+_o1+'. All rights reserved.';
+    document.querySelectorAll('.__owner').forEach(function(e){e.textContent=txt});
+  }
+  function _periodicCheck(){
+    setInterval(function(){
+      if(!_integrity())return;
+      var expected='© '+_y+' '+_o1+'. All rights reserved.';
+      document.querySelectorAll('.__owner').forEach(function(el){if(el.textContent!==expected)el.textContent=expected});
+    },5000);
+  }
+  window.addEventListener('DOMContentLoaded',function(){
+    if(!_integrity())return;
+    _render();_watchOwner();_periodicCheck();_cryptoCheck();
+    var ft='<div style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--mu);line-height:1.6"><div class="__owner" style="color:var(--ac);font-weight:600"></div><div>FileFlux Pro Suite v2.0</div></div>';
+    document.getElementById('sbFooter').innerHTML=ft;
+    document.getElementById('homeFooter').innerHTML='<div class="__owner" style="font-family:\'DM Mono\',monospace;font-size:12px;color:var(--mu)"></div>';
+    _render();_watchOwner();
+  });
+})();
+
+// ══════════════════════════════════════════════════════════════
+// BACKEND CONFIG
+// ══════════════════════════════════════════════════════════════
+var BACKEND_URL = localStorage.getItem('ff_backend') || 'http://localhost:5000';
+var BACKEND_ONLINE = false;
+
+function openModal(){document.getElementById('backendModal').classList.add('open');document.getElementById('backendUrl').value=BACKEND_URL}
+function closeModal(){document.getElementById('backendModal').classList.remove('open')}
+document.getElementById('backendModal').addEventListener('click',function(e){if(e.target===this)closeModal()});
+
+async function saveBackend(){
+  var url=document.getElementById('backendUrl').value.trim().replace(/\/$/,'');
+  BACKEND_URL=url;
+  try{localStorage.setItem('ff_backend',url)}catch(e){}
+  setStatus('backendTestStatus','info','Testing connection…');
+  try{
+    var r=await fetch(url+'/health',{signal:AbortSignal.timeout(8000)});
+    var data=await r.json();
+    if(data.status==='healthy'||data.status==='degraded'){
+      BACKEND_ONLINE=true;updateBackendUI(true,data);
+      setStatus('backendTestStatus','ok','Connected! '+Object.entries(data.checks).map(function(e){return e[0]+':'+e[1]}).join(' · '));
+      showProWarnings(false);
+    }
+  }catch(e){
+    BACKEND_ONLINE=false;updateBackendUI(false);
+    setStatus('backendTestStatus','err','Cannot connect to '+url+' — make sure backend is running');
+    showProWarnings(true);
+  }
+}
+
+function updateBackendUI(online, data){
+  var dot=document.getElementById('statusDot');var label=document.getElementById('statusLabel');
+  dot.className='status-dot '+(online?'ok':'err');
+  label.textContent=online?'Server Online':'Server Offline';
+}
+
+function showProWarnings(show){
+  ['pdfDocx','htmlPdf','pdfExcel'].forEach(function(id){
+    var el=document.getElementById(id+'OfflineWarning');
+    if(el)el.style.display=show?'block':'none';
+  });
+}
+
+async function checkBackend(){
+  var dot=document.getElementById('statusDot');var label=document.getElementById('statusLabel');
+  dot.className='status-dot checking';label.textContent='Checking…';
+  try{
+    var r=await fetch(BACKEND_URL+'/health',{signal:AbortSignal.timeout(5000)});
+    var data=await r.json();
+    BACKEND_ONLINE=true;updateBackendUI(true,data);showProWarnings(false);
+  }catch(e){
+    BACKEND_ONLINE=false;updateBackendUI(false);showProWarnings(true);
+  }
+}
+
+// Check backend on load
+window.addEventListener('DOMContentLoaded',function(){checkBackend();buildUnitSels();loadNote();initPomo();colorFromHex();buildHomeGrid()});
+
+// ══════════════════════════════════════════════════════════════
+// PRO SERVER CONVERSION HELPER
+// ══════════════════════════════════════════════════════════════
+async function proConvert(prefix, dirId, fileInputId){
+  var direction=document.getElementById(dirId).value;
+  var fileInput=document.getElementById(fileInputId);
+  if(!direction){setStatus(prefix+'Status','err','Select a conversion direction');return}
+  if(!fileInput.files[0]){setStatus(prefix+'Status','err','Upload a file first');return}
+  if(!BACKEND_ONLINE){setStatus(prefix+'Status','err','Backend offline — click the status button to configure');return}
+  var formData=new FormData();
+  formData.append('file',fileInput.files[0]);
+  setProg(prefix,10,'Uploading…');
+  try{
+    var r=await fetch(BACKEND_URL+'/convert/'+direction,{method:'POST',body:formData,signal:AbortSignal.timeout(180000)});
+    if(!r.ok){var err=await r.json();setProg(prefix,false);setStatus(prefix+'Status','err',err.error||'Server error');return}
+    setProg(prefix,85,'Downloading…');
+    var blob=await r.blob();
+    var ext=direction.split('-to-')[1]||'bin';
+    var fname=fileInput.files[0].name.replace(/\.[^.]+$/,'')+'.'+ext;
+    dl(blob,fname);
+    setProg(prefix,false);setStatus(prefix+'Status','ok','✓ Converted and downloaded!');
+  }catch(e){
+    setProg(prefix,false);
+    if(e.name==='TimeoutError')setStatus(prefix+'Status','err','Request timed out — file may be too large');
+    else setStatus(prefix+'Status','err','Error: '+e.message);
+  }
+}
+
+async function convertHtmlToPdf(){
+  if(!BACKEND_ONLINE){setStatus('htmlPdfStatus','err','Backend offline');return}
+  var mode=document.getElementById('htmlPdfMode').value;
+  var formData=new FormData();
+  setProg('htmlPdf',10,'Processing…');
+  if(mode==='paste'){
+    var html=document.getElementById('htmlPdfPaste').value;
+    if(!html){setStatus('htmlPdfStatus','err','Paste HTML first');setProg('htmlPdf',false);return}
+    formData.append('html',html);
+  }else{
+    var f=document.getElementById('htmlPdfFile').files[0];
+    if(!f){setStatus('htmlPdfStatus','err','Upload HTML file first');setProg('htmlPdf',false);return}
+    formData.append('file',f);
+  }
+  try{
+    var r=await fetch(BACKEND_URL+'/convert/html-to-pdf',{method:'POST',body:formData,signal:AbortSignal.timeout(60000)});
+    if(!r.ok){var err=await r.json();setProg('htmlPdf',false);setStatus('htmlPdfStatus','err',err.error);return}
+    setProg('htmlPdf',90,'Downloading…');
+    var blob=await r.blob();
+    dl(blob,'converted.pdf');
+    setProg('htmlPdf',false);setStatus('htmlPdfStatus','ok','PDF downloaded!');
+  }catch(e){setProg('htmlPdf',false);setStatus('htmlPdfStatus','err',e.message)}
+}
+
+async function convertPdfToExcel(){
+  var f=document.getElementById('pdfExcelFile').files[0];
+  if(!f){setStatus('pdfExcelStatus','err','Upload a PDF first');return}
+  if(!BACKEND_ONLINE){setStatus('pdfExcelStatus','err','Backend offline');return}
+  var formData=new FormData();formData.append('file',f);
+  setProg('pdfExcel',10,'Extracting tables…');
+  try{
+    var r=await fetch(BACKEND_URL+'/convert/pdf-to-excel',{method:'POST',body:formData,signal:AbortSignal.timeout(120000)});
+    if(!r.ok){var err=await r.json();setProg('pdfExcel',false);setStatus('pdfExcelStatus','err',err.error);return}
+    setProg('pdfExcel',90,'Downloading…');
+    var blob=await r.blob();dl(blob,f.name.replace('.pdf','.xlsx'));
+    setProg('pdfExcel',false);setStatus('pdfExcelStatus','ok','Excel file downloaded!');
+  }catch(e){setProg('pdfExcel',false);setStatus('pdfExcelStatus','err',e.message)}
+}
+
+async function convertMdToPdf(){
+  var md=document.getElementById('mdPdfIn').value;
+  if(!md){setStatus('mdPdfStatus','err','Enter markdown first');return}
+  if(!BACKEND_ONLINE){setStatus('mdPdfStatus','err','Backend offline');return}
+  var formData=new FormData();formData.append('markdown',md);
+  setProg('mdPdf',10,'Converting…');
+  try{
+    var r=await fetch(BACKEND_URL+'/convert/markdown-to-pdf',{method:'POST',body:formData,signal:AbortSignal.timeout(60000)});
+    if(!r.ok){var err=await r.json();setProg('mdPdf',false);setStatus('mdPdfStatus','err',err.error);return}
+    var blob=await r.blob();dl(blob,'document.pdf');
+    setProg('mdPdf',false);setStatus('mdPdfStatus','ok','PDF downloaded!');
+  }catch(e){setProg('mdPdf',false);setStatus('mdPdfStatus','err',e.message)}
+}
+
+function toggleHtmlMode(mode){
+  document.getElementById('htmlPdfFileDiv').style.display=mode==='file'?'block':'none';
+  document.getElementById('htmlPdfPasteDiv').style.display=mode==='paste'?'block':'none';
+}
+
+function clearPro(prefix){
+  document.getElementById(prefix+'Pill').className='pill';
+  document.getElementById(prefix+'Btn').disabled=true;
+}
+
+// ══════════════════════════════════════════════════════════════
+// HOME GRID
+// ══════════════════════════════════════════════════════════════
+var TOOLS=[
+  {id:'pro-pdf-docx',icon:'📄',name:'PDF ↔ DOCX',desc:'Perfect quality',cat:'Pro',pro:true},
+  {id:'pro-html-pdf',icon:'🌐',name:'HTML → PDF',desc:'Full CSS support',cat:'Pro',pro:true},
+  {id:'pro-pdf-excel',icon:'📊',name:'PDF → Excel',desc:'Extract tables',cat:'Pro',pro:true},
+  {id:'pro-md-pdf',icon:'✍️',name:'Markdown → PDF',desc:'Beautiful output',cat:'Pro',pro:true},
+  {id:'pro-csv-excel',icon:'📋',name:'CSV ↔ Excel',desc:'pandas-powered',cat:'Pro',pro:true},
+  {id:'pdf-convert',icon:'🔄',name:'PDF Converter',desc:'TXT/HTML/PNG',cat:'PDF'},
+  {id:'pdf-merge',icon:'📎',name:'PDF Merger',desc:'Combine PDFs',cat:'PDF'},
+  {id:'pdf-split',icon:'✂️',name:'PDF Splitter',desc:'Split pages',cat:'PDF'},
+  {id:'img-to-pdf',icon:'🖼️',name:'Images → PDF',desc:'Any images',cat:'PDF'},
+  {id:'img-convert',icon:'🔄',name:'Image Converter',desc:'PNG/JPG/WebP',cat:'Image'},
+  {id:'img-resize',icon:'📐',name:'Image Resizer',desc:'px or %',cat:'Image'},
+  {id:'img-compress',icon:'🗜️',name:'Compressor',desc:'Reduce size',cat:'Image'},
+  {id:'img-b64',icon:'🔢',name:'Image↔Base64',desc:'Encode/decode',cat:'Image'},
+  {id:'favicon',icon:'⭐',name:'Favicon Gen',desc:'Create .ico',cat:'Image'},
+  {id:'color-extract',icon:'🎨',name:'Color Extract',desc:'Palette',cat:'Image'},
+  {id:'word-count',icon:'🔢',name:'Word Counter',desc:'Full stats',cat:'Text'},
+  {id:'case-conv',icon:'Aa',name:'Case Convert',desc:'8 formats',cat:'Text'},
+  {id:'text-diff',icon:'⚖️',name:'Text Diff',desc:'Compare',cat:'Text'},
+  {id:'find-replace',icon:'🔍',name:'Find & Replace',desc:'Batch',cat:'Text'},
+  {id:'text-sort',icon:'↕️',name:'Sort Lines',desc:'A-Z, random',cat:'Text'},
+  {id:'dedup',icon:'🧹',name:'Dedup',desc:'Remove dupes',cat:'Text'},
+  {id:'markdown',icon:'✍️',name:'MD Preview',desc:'Live render',cat:'Text'},
+  {id:'json-fmt',icon:'{}',name:'JSON Format',desc:'Beautify/min',cat:'Dev'},
+  {id:'json-csv',icon:'📊',name:'JSON↔CSV',desc:'Convert',cat:'Dev'},
+  {id:'base64',icon:'🔢',name:'Base64',desc:'Encode/decode',cat:'Dev'},
+  {id:'url-enc',icon:'🔗',name:'URL Encode',desc:'Encode URLs',cat:'Dev'},
+  {id:'regex',icon:'🧮',name:'Regex Test',desc:'Live test',cat:'Dev'},
+  {id:'uuid',icon:'🆔',name:'UUID Gen',desc:'UUID v4',cat:'Dev'},
+  {id:'hash',icon:'🔐',name:'Hash Gen',desc:'SHA-256/512',cat:'Dev'},
+  {id:'color-pick',icon:'🎨',name:'Color Conv',desc:'HEX/RGB/HSL',cat:'Dev'},
+  {id:'jwt',icon:'🎫',name:'JWT Decode',desc:'Token info',cat:'Dev'},
+  {id:'num-base',icon:'🔢',name:'Num Base',desc:'BIN/HEX/OCT',cat:'Dev'},
+  {id:'pwd-gen',icon:'🔑',name:'Password',desc:'Secure gen',cat:'Security'},
+  {id:'qr-gen',icon:'📱',name:'QR Code',desc:'Any text',cat:'Security'},
+  {id:'checksum',icon:'✅',name:'Checksum',desc:'SHA-256',cat:'Security'},
+  {id:'xlsx-view',icon:'📊',name:'Excel View',desc:'View tables',cat:'Data'},
+  {id:'unit-conv',icon:'📏',name:'Unit Conv',desc:'Length/temp',cat:'Data'},
+  {id:'pomodoro',icon:'🍅',name:'Pomodoro',desc:'Focus timer',cat:'Utils'},
+  {id:'notepad',icon:'📝',name:'Notepad',desc:'Auto-save',cat:'Utils'},
+  {id:'file-meta',icon:'🔍',name:'File Info',desc:'Metadata',cat:'Utils'},
+];
+
+function buildHomeGrid(){
+  var grid=document.getElementById('homeGrid');grid.innerHTML='';
+  TOOLS.forEach(function(t){
+    var el=document.createElement('div');el.className='tool-card';
+    el.innerHTML=(t.pro?'<div class="tc-pro-tag">SERVER</div>':'')+'<div class="tc-icon">'+t.icon+'</div><div class="tc-name">'+t.name+'</div><div class="tc-desc">'+t.desc+'</div><div class="tc-cat">'+t.cat+'</div>';
+    el.onclick=function(){var si=document.querySelector('[data-panel="'+t.id+'"]');if(si)showPanel(t.id,si)};
+    grid.appendChild(el);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════════
+function showPanel(id,el){
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+  document.querySelectorAll('.sb-item').forEach(function(i){i.classList.remove('active')});
+  var p=document.getElementById('panel-'+id);if(p)p.classList.add('active');
+  if(el)el.classList.add('active');
+  if(window.innerWidth<=768)document.getElementById('sidebar').classList.remove('open');
+}
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open')}
+function filterTools(q){
+  q=q.toLowerCase();
+  document.querySelectorAll('.sb-item[data-panel]').forEach(function(el){
+    el.classList.toggle('hidden',q.length>0&&el.textContent.toLowerCase().indexOf(q)<0);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════
+function readText(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(e){res(e.target.result)};r.onerror=rej;r.readAsText(f)})}
+function readDataURL(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(e){res(e.target.result)};r.onerror=rej;r.readAsDataURL(f)})}
+function readAB(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(e){res(e.target.result)};r.onerror=rej;r.readAsArrayBuffer(f)})}
+function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=src})}
+function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(a.href)},3000)}
+function bn(f){return f.name.replace(/\.[^.]+$/,'')}
+function fmtSz(b){return b<1024?b+'B':b<1048576?(b/1024).toFixed(1)+'KB':(b/1048576).toFixed(1)+'MB'}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function copyText(id){var el=document.getElementById(id);navigator.clipboard.writeText(el.value||el.textContent).catch(function(){var ta=document.createElement('textarea');ta.value=el.value||el.textContent;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta)})}
+function dlText(id,name){var el=document.getElementById(id);dl(new Blob([el.value||el.textContent],{type:'text/plain'}),name)}
+function setStatus(id,type,msg){var el=document.getElementById(id);if(!el)return;el.className='status on '+type;el.textContent=(type==='ok'?'✓ ':type==='err'?'✕ ':type==='warn'?'⚠ ':'ℹ ')+msg}
+function setProg(id,pct,txt){
+  var fill=document.getElementById(id+'Fill');var label=document.getElementById(id+'Txt');var wrap=document.getElementById(id+'Prog');
+  if(!wrap)return;
+  if(pct===false){wrap.className='prog';return}
+  wrap.className='prog on';if(fill)fill.style.width=pct+'%';if(label)label.textContent=txt||'Processing…';
+}
+function selFmt(el,hidId,val){
+  el.closest('.fgrid,.card').querySelectorAll('.fbtn').forEach(function(b){b.classList.remove('sel')});
+  el.classList.add('sel');var h=document.getElementById(hidId);if(h)h.value=val;
+}
+function handleSimpleFile(input,prefix){
+  var f=input.files[0];if(!f)return;
+  var pill=document.getElementById(prefix+'Pill');
+  if(pill){pill.className='pill on';var nm=document.getElementById(prefix+'PillNm');var mt=document.getElementById(prefix+'PillMt');if(nm)nm.textContent=f.name;if(mt)mt.textContent=fmtSz(f.size)}
+  var btn=document.getElementById(prefix+'Btn');if(btn)btn.disabled=false;
+}
+function clearPill(prefix){var pill=document.getElementById(prefix+'Pill');if(pill)pill.className='pill';var btn=document.getElementById(prefix+'Btn');if(btn)btn.disabled=true}
+
+// PDF Tools
+var _pdfcSelFmt=null;
+document.addEventListener('DOMContentLoaded',function(){
+  var pdfcInput=document.getElementById('pdfcFile');
+  if(pdfcInput)pdfcInput.addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;document.getElementById('pdfcPillNm').textContent=f.name;document.getElementById('pdfcPillMt').textContent=fmtSz(f.size);document.getElementById('pdfcPill').className='pill on'});
+});
+function browserPdfConvert(){
+  var f=document.getElementById('pdfcFile').files[0];var fmt=document.getElementById('pdfcFmt').value;
+  if(!f||!fmt){setStatus('pdfcStatus','err','Upload a file and select format');return}
+  setProg('pdfc',5,'Reading…');
+  if(fmt==='txt')return _pdf2txt(f,function(t){dl(new Blob([t],{type:'text/plain'}),bn(f)+'.txt');setProg('pdfc',false);setStatus('pdfcStatus','ok','Downloaded!')});
+  if(fmt==='html')return _pdf2txt(f,function(t){var h='<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>'+t.split(/\n\n/).map(function(p){return'<p>'+esc(p)+'</p>'}).join('')+'</body></html>';dl(new Blob([h],{type:'text/html'}),bn(f)+'.html');setProg('pdfc',false);setStatus('pdfcStatus','ok','Downloaded!')});
+  if(fmt==='png'||fmt==='jpg')return _pdf2img(f,fmt);
+}
+function _pdf2txt(file,cb){readAB(file).then(function(buf){pdfjsLib.getDocument({data:buf}).promise.then(function(pdf){var pages=pdf.numPages,out=[],i=1;function next(){if(i>pages){cb(out.join('\n\n'));return}setProg('pdfc',10+Math.round(i/pages*85),'Page '+i+'/'+pages);pdf.getPage(i).then(function(p){p.getTextContent().then(function(c){out.push(c.items.map(function(s){return s.str}).join(' '));i++;next()})})}next()})})}
+function _pdf2img(file,fmt){readAB(file).then(function(buf){pdfjsLib.getDocument({data:buf}).promise.then(function(pdf){var total=Math.min(pdf.numPages,10),i=1;function next(){if(i>total){setProg('pdfc',false);setStatus('pdfcStatus','ok','Downloaded '+total+' pages!');return}setProg('pdfc',10+Math.round(i/total*85),'Page '+i);pdf.getPage(i).then(function(page){var vp=page.getViewport({scale:2});var cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise.then(function(){cv.toBlob(function(blob){dl(blob,bn(file)+'_p'+i+'.'+fmt);i++;next()},fmt==='jpg'?'image/jpeg':'image/png',0.93)})})}next()})})}
+
+var _mergeFiles=[];
+function handleMergeFiles(input){_mergeFiles=Array.from(input.files);document.getElementById('mergeList').innerHTML=_mergeFiles.map(function(f){return'<div style="font-family:\'DM Mono\',monospace;font-size:11px;padding:5px 8px;background:var(--s3);border-radius:6px;margin-bottom:4px">📕 '+f.name+' ('+fmtSz(f.size)+')</div>'}).join('');document.getElementById('mergeBtn').disabled=_mergeFiles.length<2}
+function mergePDFs(){
+  if(_mergeFiles.length<2)return;
+  setProg('merge',5,'Loading…');
+  Promise.all(_mergeFiles.map(readAB)).then(function(buffers){
+    Promise.all(buffers.map(function(buf){return pdfjsLib.getDocument({data:buf}).promise})).then(function(pdfs){
+      var allPages=[];pdfs.forEach(function(pdf){for(var i=1;i<=pdf.numPages;i++)allPages.push({pdf:pdf,page:i})});
+      var doc=new window.jspdf.jsPDF();var first=true;
+      function render(idx){
+        if(idx>=allPages.length){doc.save('merged.pdf');setProg('merge',false);setStatus('mergeStatus','ok','Merged '+allPages.length+' pages!');return}
+        setProg('merge',10+Math.round(idx/allPages.length*85),'Page '+(idx+1)+'…');
+        allPages[idx].pdf.getPage(allPages[idx].page).then(function(page){var vp=page.getViewport({scale:2});var cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise.then(function(){var imgData=cv.toDataURL('image/jpeg',0.85);var pw=210,ph=Math.round(vp.height/vp.width*210);if(!first)doc.addPage([pw,ph],'p');doc.addImage(imgData,'JPEG',0,0,pw,ph);first=false;render(idx+1)})});
+      }render(0);
+    });
+  });
+}
+function splitPDF(){
+  var f=document.getElementById('splitFile').files[0];if(!f)return;
+  setProg('split',5,'Reading…');
+  readAB(f).then(function(buf){pdfjsLib.getDocument({data:buf}).promise.then(function(pdf){var total=pdf.numPages,i=1;function next(){if(i>total){setProg('split',false);setStatus('splitStatus','ok','Split into '+total+' pages!');return}setProg('split',10+Math.round(i/total*85),'Page '+i);pdf.getPage(i).then(function(page){var vp=page.getViewport({scale:2});var cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise.then(function(){var doc=new window.jspdf.jsPDF({unit:'mm',format:[210,Math.round(vp.height/vp.width*210)]});doc.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',0,0,210,Math.round(vp.height/vp.width*210));doc.save(bn(f)+'_page'+i+'.pdf');i++;setTimeout(next,300)})})}next()})});
+}
+var _i2pFiles=[];
+function handleI2PFiles(input){_i2pFiles=Array.from(input.files);document.getElementById('i2pList').innerHTML=_i2pFiles.map(function(f){return'<div style="font-family:\'DM Mono\',monospace;font-size:11px;padding:5px 8px;background:var(--s3);border-radius:6px;margin-bottom:4px">🖼️ '+f.name+'</div>'}).join('');document.getElementById('i2pBtn').disabled=!_i2pFiles.length}
+function imagesToPDF(){if(!_i2pFiles.length)return;setProg('i2p',5,'Loading…');var i=0;var doc=null;function next(){if(i>=_i2pFiles.length){doc.save('images.pdf');setProg('i2p',false);setStatus('i2pStatus','ok','Done!');return}readDataURL(_i2pFiles[i]).then(function(du){loadImg(du).then(function(img){var l=img.width>img.height;var pw=l?297:210,ph=l?210:297;if(!doc)doc=new window.jspdf.jsPDF({orientation:l?'l':'p',unit:'mm',format:'a4'});else doc.addPage('a4',l?'l':'p');doc.addImage(du,_i2pFiles[i].type.indexOf('png')>=0?'PNG':'JPEG',(pw-Math.min((pw-10),img.width*0.264583))/2,(ph-Math.min((ph-10),img.height*0.264583))/2,Math.min((pw-10),img.width*0.264583),Math.min((ph-10),img.height*0.264583));i++;next()})})};next()}
+
+// Image tools
+var _imgConvFile=null;
+document.addEventListener('DOMContentLoaded',function(){var el=document.getElementById('imgConvFile');if(el)el.addEventListener('change',function(e){_imgConvFile=e.target.files[0];handleSimpleFile(e.target,'imgConv')})});
+function convertImage(){if(!_imgConvFile)return;var fmt=document.getElementById('imgConvFmt').value;if(!fmt)return;readDataURL(_imgConvFile).then(function(du){loadImg(du).then(function(img){var cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;cv.getContext('2d').drawImage(img,0,0);cv.toBlob(function(blob){dl(blob,bn(_imgConvFile)+'.'+fmt);setStatus('imgConvStatus','ok','Converted!')},(fmt==='jpg'?'image/jpeg':fmt==='webp'?'image/webp':fmt==='bmp'?'image/bmp':'image/png'),0.92)})})}
+var _resizeFile=null,_resizeOW=0,_resizeOH=0;
+function handleResizeUpload(input){_resizeFile=input.files[0];if(!_resizeFile)return;handleSimpleFile(input,'resize');readDataURL(_resizeFile).then(function(du){loadImg(du).then(function(img){_resizeOW=img.width;_resizeOH=img.height;document.getElementById('resizeW').value=img.width;document.getElementById('resizeH').value=img.height})})}
+function resizeImage(){if(!_resizeFile)return;var pct=parseInt(document.getElementById('resizePct').value)||0;var tw=pct>0?Math.round(_resizeOW*pct/100):parseInt(document.getElementById('resizeW').value)||_resizeOW;var th=pct>0?Math.round(_resizeOH*pct/100):parseInt(document.getElementById('resizeH').value)||0;var fmt=document.getElementById('resizeFmt').value||'png';readDataURL(_resizeFile).then(function(du){loadImg(du).then(function(img){var fh=th>0?th:Math.round(img.height*(tw/img.width));var cv=document.createElement('canvas');cv.width=tw;cv.height=fh;cv.getContext('2d').drawImage(img,0,0,tw,fh);var mime={png:'image/png',jpg:'image/jpeg',webp:'image/webp'}[fmt];cv.toBlob(function(blob){dl(blob,bn(_resizeFile)+'_'+tw+'x'+fh+'.'+fmt);setStatus('resizeStatus','ok','Resized to '+tw+'×'+fh)},mime,0.92)})})}
+var _compFile=null;
+document.addEventListener('DOMContentLoaded',function(){var el=document.getElementById('compFile');if(el)el.addEventListener('change',function(e){_compFile=e.target.files[0];handleSimpleFile(e.target,'comp')})});
+function compressImage(){if(!_compFile)return;var q=parseInt(document.getElementById('compQ').value)/100;readDataURL(_compFile).then(function(du){loadImg(du).then(function(img){var cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;cv.getContext('2d').drawImage(img,0,0);cv.toBlob(function(blob){var saved=Math.max(0,Math.round((1-blob.size/_compFile.size)*100));dl(blob,bn(_compFile)+'_compressed.jpg');setStatus('compStatus','ok','Saved ~'+saved+'% → '+fmtSz(blob.size))},'image/jpeg',q)})})}
+function imgToB64(input){var f=input.files[0];if(!f)return;readDataURL(f).then(function(du){document.getElementById('ib64Out').style.display='block';document.getElementById('ib64Out').textContent=du;document.getElementById('ib64BtnRow').style.display='flex'})}
+function b64ToImg(){var b64=document.getElementById('b64ImgIn').value.trim();if(!b64){setStatus('b64ImgStatus','err','Paste Base64 first');return}var data=b64.startsWith('data:')?b64:'data:image/png;base64,'+b64;loadImg(data).then(function(img){var cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;cv.getContext('2d').drawImage(img,0,0);cv.toBlob(function(blob){dl(blob,'decoded.png');setStatus('b64ImgStatus','ok','Downloaded!')},'image/png')}).catch(function(){setStatus('b64ImgStatus','err','Invalid Base64')})}
+var _faviFile=null;
+document.addEventListener('DOMContentLoaded',function(){var el=document.getElementById('faviFile');if(el)el.addEventListener('change',function(e){_faviFile=e.target.files[0];handleSimpleFile(e.target,'favi')})});
+function genFavicon(){if(!_faviFile)return;var sz=parseInt(document.getElementById('faviSize').value)||32;readDataURL(_faviFile).then(function(du){loadImg(du).then(function(img){var cv=document.createElement('canvas');cv.width=sz;cv.height=sz;cv.getContext('2d').drawImage(img,0,0,sz,sz);cv.toBlob(function(blob){dl(blob,'favicon_'+sz+'.png');setStatus('faviStatus','ok','Downloaded!')},'image/png')})})}
+function extractColors(input){var f=input.files[0];if(!f)return;readDataURL(f).then(function(du){loadImg(du).then(function(img){var cv=document.createElement('canvas');var sc=Math.min(100/img.width,100/img.height);cv.width=img.width*sc;cv.height=img.height*sc;var ctx=cv.getContext('2d');ctx.drawImage(img,0,0,cv.width,cv.height);var data=ctx.getImageData(0,0,cv.width,cv.height).data;var colors={};for(var i=0;i<data.length;i+=4){var r=Math.round(data[i]/32)*32,g=Math.round(data[i+1]/32)*32,b=Math.round(data[i+2]/32)*32;var k=r+','+g+','+b;colors[k]=(colors[k]||0)+1}var sorted=Object.keys(colors).sort(function(a,b){return colors[b]-colors[a]}).slice(0,12);document.getElementById('cePalette').innerHTML=sorted.map(function(k){var p=k.split(',');var hex='#'+p.map(function(v){return parseInt(v).toString(16).padStart(2,'0')}).join('');return'<div style="cursor:pointer" onclick="navigator.clipboard.writeText(\''+hex+'\')"><div style="background:rgb('+k+');height:50px;border-radius:7px"></div><div style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--mu);text-align:center;margin-top:4px">'+hex+'</div></div>'}).join('');document.getElementById('ceResults').style.display='block'})})}
+
+// Text tools
+function countWords(){var t=document.getElementById('wcText').value;document.getElementById('wcWords').textContent=t.trim()?t.trim().split(/\s+/).length:0;document.getElementById('wcChars').textContent=t.length;document.getElementById('wcLines').textContent=t?t.split('\n').length:0;document.getElementById('wcSents').textContent=t.split(/[.!?]+/).filter(function(s){return s.trim()}).length;document.getElementById('wcParas').textContent=t.split(/\n\n+/).filter(function(p){return p.trim()}).length;document.getElementById('wcRead').textContent=Math.ceil((t.trim()?t.trim().split(/\s+/).length:0)/200)}
+function caseConv(type){var t=document.getElementById('caseIn').value;var r='';if(type==='upper')r=t.toUpperCase();else if(type==='lower')r=t.toLowerCase();else if(type==='title')r=t.replace(/\w\S*/g,function(w){return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()});else if(type==='sentence')r=t.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g,function(c){return c.toUpperCase()});else if(type==='camel')r=t.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g,function(_,c){return c.toUpperCase()});else if(type==='snake')r=t.trim().toLowerCase().replace(/[\s\-]+/g,'_').replace(/[^a-z0-9_]/g,'');else if(type==='kebab')r=t.trim().toLowerCase().replace(/[\s_]+/g,'-').replace(/[^a-z0-9\-]/g,'');document.getElementById('caseOut').textContent=r}
+function runDiff(){var a=document.getElementById('diffA').value.split('\n');var b=document.getElementById('diffB').value.split('\n');var res=[];var max=Math.max(a.length,b.length);for(var i=0;i<max;i++){var la=a[i]||null,lb=b[i]||null;if(la===lb)res.push(esc(la||''));else{if(la!=null)res.push('<span style="background:rgba(255,107,107,.08);color:var(--re)">- '+esc(la)+'</span>');if(lb!=null)res.push('<span style="background:rgba(99,255,218,.08);color:var(--gr)">+ '+esc(lb)+'</span>')}}document.getElementById('diffResult').innerHTML=res.join('\n');document.getElementById('diffOut').style.display='block'}
+function doFindReplace(){var text=document.getElementById('frText').value;var find=document.getElementById('frFind').value;var rep=document.getElementById('frReplace').value;if(!find)return;var re=new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');var count=0;var result=text.replace(re,function(m){count++;return rep});document.getElementById('frOut').textContent=result;document.getElementById('frCount').textContent=count+' replacement(s)'}
+function sortText(type){var lines=document.getElementById('sortIn').value.split('\n');if(type==='az')lines.sort();else if(type==='za')lines.sort().reverse();else if(type==='len-asc')lines.sort(function(a,b){return a.length-b.length});else if(type==='random')lines.sort(function(){return Math.random()-.5});else if(type==='reverse')lines.reverse();document.getElementById('sortOut').textContent=lines.join('\n')}
+function doDedup(){var lines=document.getElementById('dedupIn').value.split('\n');var seen={};var res=[];var removed=0;lines.forEach(function(l){if(!seen[l]){seen[l]=true;res.push(l)}else removed++});document.getElementById('dedupOut').textContent=res.join('\n');document.getElementById('dedupCount').textContent='Removed '+removed}
+function renderMD(){var md=document.getElementById('mdIn').value;var html=md.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/`(.+?)`/g,'<code style="background:var(--s3);padding:2px 5px;border-radius:3px">$1</code>').replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');document.getElementById('mdOut').innerHTML='<p>'+html+'</p>'}
+
+// Dev tools
+function fmtJSON(mode){try{var obj=JSON.parse(document.getElementById('jsonIn').value);if(mode==='pretty')document.getElementById('jsonOut').textContent=JSON.stringify(obj,null,2);else if(mode==='mini')document.getElementById('jsonOut').textContent=JSON.stringify(obj);else if(mode==='validate')setStatus('jsonStatus','ok','Valid JSON!')}catch(e){setStatus('jsonStatus','err','Invalid: '+e.message)}}
+function jsonToCSV(){try{var arr=JSON.parse(document.getElementById('jcIn').value);if(!Array.isArray(arr))throw new Error('Must be array');var keys=Object.keys(arr[0]);var csv=[keys.join(',')].concat(arr.map(function(row){return keys.map(function(k){var v=row[k];return typeof v==='string'&&v.includes(',')?'"'+v+'"':v}).join(',')})).join('\n');document.getElementById('jcOut').textContent=csv}catch(e){setStatus('jcStatus','err',e.message)}}
+function csvToJSON(){try{var lines=document.getElementById('jcIn').value.trim().split('\n');var keys=lines[0].split(',');var arr=lines.slice(1).map(function(l){var vals=l.split(',');var obj={};keys.forEach(function(k,i){obj[k.trim()]=vals[i]?vals[i].trim():''});return obj});document.getElementById('jcOut').textContent=JSON.stringify(arr,null,2)}catch(e){setStatus('jcStatus','err',e.message)}}
+function doB64(mode){try{document.getElementById('b64Out').textContent=mode==='enc'?btoa(unescape(encodeURIComponent(document.getElementById('b64In').value))):decodeURIComponent(escape(atob(document.getElementById('b64In').value)))}catch(e){document.getElementById('b64Out').textContent='Error: '+e.message}}
+function doURL(mode){try{document.getElementById('urlOut').textContent=mode==='enc'?encodeURIComponent(document.getElementById('urlIn').value):decodeURIComponent(document.getElementById('urlIn').value)}catch(e){document.getElementById('urlOut').textContent='Error: '+e.message}}
+function testRegex(){var pat=document.getElementById('rxPat').value;var flags=document.getElementById('rxFlags').value;var text=document.getElementById('rxText').value;if(!pat||!text){setStatus('rxStatus','info','Enter pattern and text');document.getElementById('rxOut').style.display='none';return}try{var matches=text.match(new RegExp(pat,flags))||[];setStatus('rxStatus','ok',matches.length+' match(es)');if(matches.length){document.getElementById('rxOut').style.display='block';document.getElementById('rxOut').textContent=matches.join('\n')}}catch(e){setStatus('rxStatus','err',e.message);document.getElementById('rxOut').style.display='none'}}
+function genUUIDs(){var n=parseInt(document.getElementById('uuidN').value)||10;var out=[];for(var i=0;i<n;i++){var u='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16)});out.push(u)}document.getElementById('uuidOut').textContent=out.join('\n')}
+async function genHashes(){var t=document.getElementById('hashIn').value;if(!t)return;var enc=new TextEncoder();var toHex=function(buf){return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0')}).join('')};var h256=await crypto.subtle.digest('SHA-256',enc.encode(t));var h512=await crypto.subtle.digest('SHA-512',enc.encode(t));document.getElementById('hash256').textContent=toHex(h256);document.getElementById('hash512').textContent=toHex(h512);document.getElementById('hashOut').style.display='block'}
+function colorFromHex(){var h=document.getElementById('colorHex').value;try{var r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);document.getElementById('colorRgb').value=r+','+g+','+b;var hl=rgbToHsl(r,g,b);document.getElementById('colorHsl').value=hl.h+'°,'+hl.s+'%,'+hl.l+'%';document.getElementById('colorSwatch').style.background=h;document.getElementById('colorPicker').value=h}catch(e){}}
+function colorFromRgb(){var v=document.getElementById('colorRgb').value.split(',');if(v.length<3)return;var r=parseInt(v[0]),g=parseInt(v[1]),b=parseInt(v[2]);var h='#'+[r,g,b].map(function(x){return x.toString(16).padStart(2,'0')}).join('');document.getElementById('colorHex').value=h;document.getElementById('colorSwatch').style.background=h}
+function colorFromHsl(){var v=document.getElementById('colorHsl').value.replace(/[°%]/g,'').split(',');if(v.length<3)return;var rgb=hslToRgb(parseFloat(v[0]),parseFloat(v[1]),parseFloat(v[2]));document.getElementById('colorRgb').value=rgb.join(',');var h='#'+rgb.map(function(x){return x.toString(16).padStart(2,'0')}).join('');document.getElementById('colorHex').value=h;document.getElementById('colorSwatch').style.background=h}
+function colorFromPicker(){document.getElementById('colorHex').value=document.getElementById('colorPicker').value;colorFromHex()}
+function rgbToHsl(r,g,b){r/=255;g/=255;b/=255;var max=Math.max(r,g,b),min=Math.min(r,g,b);var h,s,l=(max+min)/2;if(max===min){h=s=0}else{var d=max-min;s=l>0.5?d/(2-max-min):d/(max+min);switch(max){case r:h=((g-b)/d+(g<b?6:0))/6;break;case g:h=((b-r)/d+2)/6;break;case b:h=((r-g)/d+4)/6;break}}return{h:Math.round(h*360),s:Math.round(s*100),l:Math.round(l*100)}}
+function hslToRgb(h,s,l){h/=360;s/=100;l/=100;var r,g,b;if(s===0){r=g=b=l}else{var hue2rgb=function(p,q,t){if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p};var q=l<0.5?l*(1+s):l+s-l*s;var p=2*l-q;r=hue2rgb(p,q,h+1/3);g=hue2rgb(p,q,h);b=hue2rgb(p,q,h-1/3)}return[Math.round(r*255),Math.round(g*255),Math.round(b*255)]}
+function decodeJWT(){var t=document.getElementById('jwtIn').value.trim();var parts=t.split('.');if(parts.length!==3){setStatus('jwtStatus','err','Invalid JWT');return}try{var dec=function(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(atob(s))};document.getElementById('jwtHeader').textContent=JSON.stringify(dec(parts[0]),null,2);document.getElementById('jwtPayload').textContent=JSON.stringify(dec(parts[1]),null,2);document.getElementById('jwtOut').style.display='block';var p=dec(parts[1]);if(p.exp){var exp=new Date(p.exp*1000);setStatus('jwtStatus',exp<new Date()?'err':'ok','Expires: '+exp.toLocaleString())}else setStatus('jwtStatus','ok','Decoded!')}catch(e){setStatus('jwtStatus','err',e.message)}}
+function numBaseFrom(from){try{var val;if(from==='dec')val=parseInt(document.getElementById('nbDec').value,10);else if(from==='bin')val=parseInt(document.getElementById('nbBin').value,2);else if(from==='hex')val=parseInt(document.getElementById('nbHex').value,16);else if(from==='oct')val=parseInt(document.getElementById('nbOct').value,8);if(isNaN(val))return;if(from!=='dec')document.getElementById('nbDec').value=val.toString(10);if(from!=='bin')document.getElementById('nbBin').value=val.toString(2);if(from!=='hex')document.getElementById('nbHex').value=val.toString(16).toUpperCase();if(from!=='oct')document.getElementById('nbOct').value=val.toString(8)}catch(e){}}
+
+// Security
+function genPassword(){var len=parseInt(document.getElementById('pwLen').value)||16;var chars='';if(document.getElementById('pwUpper').checked)chars+='ABCDEFGHIJKLMNOPQRSTUVWXYZ';if(document.getElementById('pwLower').checked)chars+='abcdefghijklmnopqrstuvwxyz';if(document.getElementById('pwNums').checked)chars+='0123456789';if(document.getElementById('pwSyms').checked)chars+='!@#$%^&*()-_=+[]{}|;:,.<>?';if(!chars)return;var out=[];for(var p=0;p<5;p++){var pw='';for(var i=0;i<len;i++)pw+=chars[Math.floor(Math.random()*chars.length)];out.push(pw)}document.getElementById('pwOut').textContent=out.join('\n')}
+var _qrInst=null;function genQR(){var text=document.getElementById('qrText').value.trim();if(!text)return;var cont=document.getElementById('qr-output');cont.innerHTML='';_qrInst=new QRCode(cont,{text:text,width:256,height:256,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});document.getElementById('qrOut').style.display='block'}
+function dlQR(){var img=document.querySelector('#qr-output img');if(img){var a=document.createElement('a');a.href=img.src;a.download='qrcode.png';a.click()}}
+var _csHash='';async function genChecksum(input){var f=input.files[0];if(!f)return;var buf=await readAB(f);var hash=await crypto.subtle.digest('SHA-256',buf);var hex=Array.from(new Uint8Array(hash)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');_csHash=hex;document.getElementById('cs256').textContent=hex;document.getElementById('csOut').style.display='block'}
+function verifyChecksum(){var expected=document.getElementById('csExpected').value.trim().toLowerCase();if(!_csHash)return;setStatus('csStatus',_csHash===expected?'ok':'err',_csHash===expected?'✓ Match — file intact':'✗ Mismatch — file may be corrupted')}
+
+// Data tools
+function viewXLSX(input){var f=input.files[0];if(!f)return;readAB(f).then(function(buf){var wb=XLSX.read(buf,{type:'array'});var tabs=document.getElementById('xlsxSheetTabs');tabs.innerHTML='';wb.SheetNames.forEach(function(name,i){var btn=document.createElement('button');btn.textContent=name;btn.style.cssText='padding:5px 12px;background:'+(i===0?'var(--ac)':'var(--s3)')+';border:1px solid var(--b1);border-radius:6px;color:'+(i===0?'#fff':'var(--tx)')+';cursor:pointer;font-family:\'DM Mono\',monospace;font-size:11px';btn.onclick=function(){document.querySelectorAll('#xlsxSheetTabs button').forEach(function(b){b.style.background='var(--s3)';b.style.color='var(--tx)'});btn.style.background='var(--ac)';btn.style.color='#fff';renderSheet(wb,name)};tabs.appendChild(btn)});renderSheet(wb,wb.SheetNames[0]);document.getElementById('xlsxOut').style.display='block'})}
+function renderSheet(wb,name){var ws=wb.Sheets[name];var data=XLSX.utils.sheet_to_json(ws,{header:1});if(!data.length)return;var headers=data[0];var tbl=document.getElementById('xlsxTable');tbl.innerHTML='<thead><tr>'+headers.map(function(h){return'<th>'+esc(h||'')+'</th>'}).join('')+'</tr></thead><tbody>'+data.slice(1).map(function(row){return'<tr>'+headers.map(function(_,i){return'<td>'+esc(row[i]===undefined?'':row[i])+'</td>'}).join('')+'</tr>'}).join('')+'</tbody>'}
+var UNITS={length:{m:1,km:0.001,cm:100,mm:1000,inch:39.3701,ft:3.28084,yard:1.09361,mile:0.000621371},weight:{kg:1,g:1000,mg:1e6,lb:2.20462,oz:35.274,ton:0.001},temp:{C:'C',F:'F',K:'K'},speed:{'m/s':1,'km/h':3.6,'mph':2.23694,'knot':1.94384},area:{m2:1,km2:1e-6,cm2:10000,hectare:1e-4,acre:0.000247105,ft2:10.7639},volume:{L:1,mL:1000,m3:0.001,gallon:0.264172,quart:1.05669}};
+function buildUnitSels(){var cat=document.getElementById('unitCat').value;var keys=Object.keys(UNITS[cat]);var fromSel=document.getElementById('unitFrom');var toSel=document.getElementById('unitTo');fromSel.innerHTML=keys.map(function(k){return'<option>'+k+'</option>'}).join('');toSel.innerHTML=keys.map(function(k){return'<option>'+k+'</option>'}).join('');if(keys.length>1)toSel.selectedIndex=1;convertUnits()}
+function convertUnits(){var cat=document.getElementById('unitCat').value;var val=parseFloat(document.getElementById('unitVal').value)||0;var from=document.getElementById('unitFrom').value;var to=document.getElementById('unitTo').value;var units=UNITS[cat];var res;if(cat==='temp'){var c;if(from==='C')c=val;else if(from==='F')c=(val-32)*5/9;else c=val-273.15;res=to==='C'?c:to==='F'?c*9/5+32:c+273.15}else{res=val/units[from]*units[to]}document.getElementById('unitRes').value=parseFloat(res.toFixed(6))}
+
+// Utilities
+var _pomoTimer=null,_pomoRunning=false,_pomoSecs=25*60,_pomoPhase=0,_pomoSessions=0;
+function initPomo(){_pomoSecs=parseInt(document.getElementById('pomoFocus').value||25)*60;updatePomoClock()}
+function updatePomoClock(){var m=Math.floor(_pomoSecs/60),s=_pomoSecs%60;document.getElementById('pomoClock').textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s}
+function togglePomo(){if(_pomoRunning){clearInterval(_pomoTimer);_pomoRunning=false;document.getElementById('pomoBtn').textContent='▶ Resume'}else{_pomoRunning=true;document.getElementById('pomoBtn').textContent='⏸ Pause';_pomoTimer=setInterval(function(){_pomoSecs--;if(_pomoSecs<0){_pomoPhase++;if(_pomoPhase%4===0){_pomoSecs=parseInt(document.getElementById('pomoLong').value||15)*60;document.getElementById('pomoPhase').textContent='Long Break 🧘'}else if(_pomoPhase%2===0){_pomoSecs=parseInt(document.getElementById('pomoFocus').value||25)*60;document.getElementById('pomoPhase').textContent='Focus Time 🎯'}else{_pomoSecs=parseInt(document.getElementById('pomoShort').value||5)*60;document.getElementById('pomoPhase').textContent='Short Break ☕'}}updatePomoClock()},1000)}}
+function resetPomo(){clearInterval(_pomoTimer);_pomoRunning=false;_pomoPhase=0;document.getElementById('pomoBtn').textContent='▶ Start';document.getElementById('pomoPhase').textContent='Focus Time';initPomo()}
+function saveNote(){try{localStorage.setItem('ff_note',document.getElementById('notepadText').value);document.getElementById('noteStatus').textContent='Saved ✓ '+new Date().toLocaleTimeString()}catch(e){}}
+function loadNote(){try{var t=localStorage.getItem('ff_note');if(t)document.getElementById('notepadText').value=t}catch(e){}}
+function inspectFile(input){var f=input.files[0];if(!f)return;var rows=[['Name',f.name],['Extension','.'+f.name.split('.').pop().toUpperCase()],['Size',fmtSz(f.size)+' ('+f.size.toLocaleString()+' bytes)'],['Type',f.type||'Unknown'],['Last Modified',new Date(f.lastModified).toLocaleString()]];var tbl=document.getElementById('fmTable');tbl.innerHTML='<thead><tr><th>Property</th><th>Value</th></tr></thead><tbody>'+rows.map(function(r){return'<tr><td style="color:var(--mu)">'+r[0]+'</td><td style="font-family:\'DM Mono\',monospace">'+r[1]+'</td></tr>'}).join('')+'</tbody>';document.getElementById('fmOut').style.display='block'}
+</script>
+</body>
+</html>
